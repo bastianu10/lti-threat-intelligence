@@ -13,6 +13,9 @@ def agregar_argumentos(ap, usuario_defecto):
     ap.add_argument("--password", required=True)
     ap.add_argument("--ca-bundle", default=None, help="ruta al certificado CA de RDS (ej. rds-ca-bundle.pem)")
     ap.add_argument("--sin-ssl", action="store_true", help="solo para pruebas con una base local sin TLS")
+    ap.add_argument("--sin-verificar-hostname", action="store_true",
+                    help="verifica la CA del certificado pero NO el hostname; solo para conectar por un tunel "
+                         "SSM a 127.0.0.1 (el canal ya esta autenticado por AWS). No usar en conexiones directas.")
 
 
 def conectar(args, tenant=None):
@@ -22,6 +25,10 @@ def conectar(args, tenant=None):
         # de AWS (descargable de https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem).
         ctx = ssl.create_default_context(cafile=getattr(args, "ca_bundle", None) or None)
         # check_hostname y verify_mode=CERT_REQUIRED son el default de create_default_context.
+        if getattr(args, "sin_verificar_hostname", False):
+            # Por un tunel SSM el endpoint TCP es 127.0.0.1 pero el certificado es el de RDS: se mantiene
+            # la verificacion de la cadena (CERT_REQUIRED con la CA) y solo se omite el match del hostname.
+            ctx.check_hostname = False
     con = pg.Connection(args.user, host=args.host, port=args.port, database=args.db,
                         password=args.password, ssl_context=ctx)
     con.run("SET TIME ZONE 'UTC'")
