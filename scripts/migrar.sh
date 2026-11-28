@@ -36,7 +36,15 @@ aws ssm start-session --target "$CMDB" --document-name AWS-StartPortForwardingSe
   --parameters "{\"host\":[\"$RDS_HOST\"],\"portNumber\":[\"5432\"],\"localPortNumber\":[\"$PUERTO_LOCAL\"]}" \
   --profile "$PERFIL" --region "$REGION" >/dev/null 2>&1 &
 TUNEL=$!
-trap 'kill "$TUNEL" 2>/dev/null || true' EXIT
+# Cerrar el tunel completo: matar solo a `aws` deja vivo al session-manager-plugin hijo, que es el que
+# escucha en el puerto (asi quedaban tuneles huerfanos). El puerto estaba libre antes de abrir el tunel,
+# asi que lo que escuche en el ahora es nuestro.
+cerrar_tunel() {
+  pkill -P "$TUNEL" 2>/dev/null || true
+  kill "$TUNEL" 2>/dev/null || true
+  lsof -nP -tiTCP:"$PUERTO_LOCAL" -sTCP:LISTEN 2>/dev/null | xargs kill 2>/dev/null || true
+}
+trap cerrar_tunel EXIT
 
 printf "Esperando el tunel"
 LISTO=""
