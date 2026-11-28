@@ -65,6 +65,7 @@ PANORAMA = """
 SELECT count(*) AS total,
        count(*) FILTER (WHERE t.prioridad_final = 1) AS p1, count(*) FILTER (WHERE t.prioridad_final = 2) AS p2,
        count(*) FILTER (WHERE t.prioridad_final = 3) AS p3, count(*) FILTER (WHERE t.prioridad_final = 4) AS p4,
+       count(*) FILTER (WHERE t.prioridad_final IS NULL) AS sin_prioridad,
        count(*) FILTER (WHERE t.en_kev) AS kev,
        count(*) FILTER (WHERE t.fecha_limite < CAST(:hoy AS date)) AS vencidos,
        count(*) FILTER (WHERE t.fecha_limite >= CAST(:hoy AS date)
@@ -73,7 +74,7 @@ SELECT count(*) AS total,
        count(DISTINCT t.cve) FILTER (WHERE t.en_kev) AS kev_cves,
        count(*) FILTER (WHERE t.estado = 'pendiente_aprobacion_dueno') AS pendientes_dueno
   FROM v_hallazgos_tablero t
- WHERE t.tenant_id = CAST(:tenant AS uuid) AND NOT t.es_cerrado AND t.prioridad_final IS NOT NULL
+ WHERE t.tenant_id = CAST(:tenant AS uuid) AND NOT t.es_cerrado   -- P0.4: los nulos cuentan (sin_prioridad), no se omiten
 """
 
 URGENTES = f"""

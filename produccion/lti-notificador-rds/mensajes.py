@@ -255,11 +255,16 @@ def bloque_alerta(fila: dict, motivo: str, asesoria: dict | None, hoy: date | No
 
 
 def _conteo_niveles(filas: list[dict]) -> str:
-    c = {}
+    # P0.4: un valor fuera de 1-4 (nulo) no se imputa como baja: se cuenta aparte.
+    c, sin = {}, 0
     for f in filas:
-        p = f.get("prioridad_final") if f.get("prioridad_final") in NIVEL_PLURAL else 4
-        c[p] = c.get(p, 0) + 1
-    return " · ".join(f"{c[p]} {NIVEL_PLURAL[p][0] if c[p] == 1 else NIVEL_PLURAL[p][1]}" for p in sorted(c))
+        p = f.get("prioridad_final")
+        if p in NIVEL_PLURAL:
+            c[p] = c.get(p, 0) + 1
+        else:
+            sin += 1
+    partes = [f"{c[p]} {NIVEL_PLURAL[p][0] if c[p] == 1 else NIVEL_PLURAL[p][1]}" for p in sorted(c)]
+    return " · ".join(partes + ([f"{sin} sin prioridad"] if sin else []))
 
 
 def alertas_agrupadas(entradas: list[dict], asesorias: dict, hoy: date | None, *, panel_url: str | None = None) -> list[dict]:
@@ -349,6 +354,9 @@ def resumen_diario(filas_nuevas: list[dict], panorama: dict, urgentes: list[dict
         cab.append(f"{kev} CVE en KEV")
     titulo = limpiar(f"[DIARIO] Lyft TI · {dia} · " + " · ".join(cab), TITULO_MAX, una_linea=True)
     por_nivel = " | ".join(f"{NIVEL_CORTO[p]} {int(panorama.get(f'p{p}') or 0)}" for p in (1, 2, 3, 4))
+    sin = int(panorama.get("sin_prioridad") or 0)
+    if sin:
+        por_nivel += f" | Sin prioridad {sin}"
     lineas = [f"{por_nivel}   ·   {_plural(int(panorama.get('sistemas') or 0), 'sistema', 'sistemas')} · "
               f"{_plural(int(panorama.get('cves') or 0), 'CVE', 'CVE')}"]
     pronto = int(panorama.get("pronto") or 0)
@@ -392,7 +400,8 @@ def ejecutivo_semanal(panorama: dict, movimiento: dict, urgentes: list[dict], as
         f"POSTURA: {_plural(total, 'abierto', 'abiertos')} "
         f"({_plural(int(panorama.get('p1') or 0), 'crítico', 'críticos')}) · "
         f"{pct} % dentro de plazo · {_plural(venc, 'vencido', 'vencidos')} · "
-        f"{int(panorama.get('kev_cves') or 0)} CVE en KEV",
+        f"{int(panorama.get('kev_cves') or 0)} CVE en KEV"
+        + (f" · {int(panorama.get('sin_prioridad') or 0)} sin prioridad" if panorama.get("sin_prioridad") else ""),
         f"MOVIMIENTO 7 D: {_plural(int(movimiento.get('nuevos') or 0), 'nuevo', 'nuevos')} · "
         f"{_plural(int(movimiento.get('cerrados') or 0), 'cerrado', 'cerrados')} · "
         f"{_plural(int(movimiento.get('reabiertos') or 0), 'reabierto', 'reabiertos')}",
