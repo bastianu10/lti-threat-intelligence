@@ -51,6 +51,15 @@ def escrituras_dashboard(con):
                      WHERE grantee = 'ti_dashboard' AND privilege_type NOT IN ('SELECT','REFERENCES')
                      GROUP BY 1, 2 ORDER BY 1""")
     print("  por columna: " + (", ".join(f"{a}:{b}({x})" for a, b, x in c) or "ninguna"))
+    g = con.run("""SELECT DISTINCT grantor FROM information_schema.column_privileges
+                    WHERE grantee = 'ti_dashboard' AND table_name = 'decisiones' AND privilege_type = 'INSERT'""")
+    dueno = con.run("SELECT tableowner FROM pg_tables WHERE schemaname = 'public' AND tablename = 'decisiones'")
+    print(f"  decisiones: dueno={dueno[0][0] if dueno else '?'} · concedido por={[x[0] for x in g] or '-'} · "
+          f"rol actual={con.run('SELECT current_user')[0][0]}")
+    print("  acl decisiones: " + str(con.run("SELECT relacl::text FROM pg_class WHERE relname = 'decisiones'")[0][0]))
+    print("  acl por columna (ti_dashboard): " + str([r[0] + ":" + r[1] for r in con.run(
+        "SELECT attname, attacl::text FROM pg_attribute WHERE attrelid = 'decisiones'::regclass "
+        "AND attacl IS NOT NULL AND attacl::text LIKE '%ti_dashboard%'")]))
 
 
 def datos_hir(con):
