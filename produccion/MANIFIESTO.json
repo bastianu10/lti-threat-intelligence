@@ -1,0 +1,53 @@
+{
+  "obtenido": "2026-11-28",
+  "cuenta": "208805233219",
+  "region": "us-east-2",
+  "metodo": "aws lambda get-function (solo lectura); sin variables de entorno ni librerias de terceros",
+  "funciones": {
+    "lti-carga-vulnerabilidades-v2": {
+      "sha": "vlDI+Wf5vx+gLZq78KlwzsPLAlXEJukHJlLajdX/uoI=",
+      "modificada": "2026-11-19T20:02:35.743+0000",
+      "handler": "lambda_handlers.carga_vulnerabilidades",
+      "runtime": "python3.12",
+      "vpc": "vpc-0e703037275b8a5fb",
+      "rol": "lti-prototipo-RolCarga-KNBCg0S6CJxs",
+      "carpeta": "produccion/lti-carga-vulnerabilidades-v2"
+    },
+    "lti-cruce-rds-v2": {
+      "sha": "vlDI+Wf5vx+gLZq78KlwzsPLAlXEJukHJlLajdX/uoI=",
+      "modificada": "2026-11-19T20:02:41.803+0000",
+      "handler": "lambda_handlers.cruce",
+      "runtime": "python3.12",
+      "vpc": "vpc-0e703037275b8a5fb",
+      "rol": "lti-prototipo-RolCruceRDS-6Jy3KENxWI2P",
+      "carpeta": "produccion/lti-carga-vulnerabilidades-v2"
+    },
+    "lti-motor-contextual-shadow": {
+      "sha": "tEil4Llm+4EWYblvWC0fQzCAFz4m59RuLBPwXEnCIDM=",
+      "modificada": "2026-11-22T02:51:12.000+0000",
+      "handler": "lambda_function.lambda_handler",
+      "runtime": "python3.12",
+      "vpc": "vpc-0e703037275b8a5fb",
+      "rol": "lti-motor-contextual-shadow-role",
+      "carpeta": "produccion/lti-motor-contextual-shadow"
+    },
+    "lti-notificador-rds": {
+      "sha": "aLWQN2/OQdTbBArjroFMG4B0SoIW0M/gU+Ku5cHtyF0=",
+      "modificada": "2026-11-23T04:09:42.000+0000",
+      "handler": "lambda_function.lambda_handler",
+      "runtime": "python3.12",
+      "vpc": "vpc-0e703037275b8a5fb",
+      "rol": "lti-rol-notificador-rds",
+      "carpeta": "produccion/lti-notificador-rds"
+    },
+    "lti-notificador-slack": {
+      "sha": "ds6/LIEOqrNC7LExQQhRbLMa1yxqhGo3DowUKthRiZI=",
+      "modificada": "2026-11-20T02:43:22.000+0000",
+      "handler": "lambda_function.lambda_handler",
+      "runtime": "python3.12",
+      "vpc": null,
+      "rol": "lti-rol-notificador-slack",
+      "carpeta": "produccion/lti-notificador-slack"
+    }
+  }
+}
