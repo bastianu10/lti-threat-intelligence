@@ -701,6 +701,7 @@ RUTAS = {"resumen": resumen, "tendencia": tendencia, "hallazgos": hallazgos, "re
 
 NIVEL = {"critica": 1, "alta": 2, "media": 3, "baja": 4}
 ICONO = {1: "🔴", 2: "🟠", 3: "🟡", 4: "🟢"}
+SIN_ICONO = "⚪"
 ETIQ = {1: "Crítica", 2: "Alta", 3: "Media", 4: "Baja"}
 PLURAL = {1: "críticas", 2: "altas", 3: "medias", 4: "bajas"}
 SINGULAR = {1: "crítica", 2: "alta", 3: "media", 4: "baja"}
@@ -717,10 +718,11 @@ def _por_cve(filas):
     """Una entrada por vulnerabilidad, con los sistemas afectados, en orden de urgencia."""
     g = {}
     for f in filas:
-        x = g.setdefault(f["cve"], {"cve": f["cve"], "nivel": 4, "riesgo": 0, "cvss": None, "epss": None,
+        # P0.4: sin evaluacion el nivel queda en None (no se imputa P4); se muestra como "sin prioridad".
+        x = g.setdefault(f["cve"], {"cve": f["cve"], "nivel": None, "riesgo": 0, "cvss": None, "epss": None,
                                     "kev": False, "internet": False, "plazo": None, "activos": []})
         if f["prioridad_final"] is not None:
-            x["nivel"] = min(x["nivel"], f["prioridad_final"])
+            x["nivel"] = f["prioridad_final"] if x["nivel"] is None else min(x["nivel"], f["prioridad_final"])
         x["riesgo"] = max(x["riesgo"], float(f["puntaje_riesgo"] or 0))
         x["cvss"] = f["cvss"] if x["cvss"] is None else x["cvss"]
         x["epss"] = f["epss"] if x["epss"] is None else x["epss"]
@@ -730,7 +732,7 @@ def _por_cve(filas):
             x["plazo"] = f["fecha_limite"]
         if f["activo_codigo"] not in x["activos"]:
             x["activos"].append(f["activo_codigo"])
-    return sorted(g.values(), key=lambda x: (x["nivel"], -x["riesgo"], x["cve"]))
+    return sorted(g.values(), key=lambda x: (x["nivel"] is None, x["nivel"] or 0, -x["riesgo"], x["cve"]))
 
 
 def _bloque(x):
@@ -745,7 +747,8 @@ def _bloque(x):
         por_que.append(f"📈 Probabilidad de ataque en 30 días: {round(float(x['epss']) * 100)}%")
     if x["cvss"] is not None:
         por_que.append(f"Gravedad técnica: {float(x['cvss']):.1f} de 10".replace(".", ","))
-    lineas = [f"{ICONO[x['nivel']]} *{x['cve']}* · prioridad {ETIQ[x['nivel']].lower()}",
+    etiqueta = f"prioridad {ETIQ[x['nivel']].lower()}" if x["nivel"] else "sin prioridad asignada"
+    lineas = [f"{ICONO.get(x['nivel'], SIN_ICONO)} *{x['cve']}* · {etiqueta}",
               f"> *Afecta a {n} sistema{'s' if n != 1 else ''}:* {sis}"]
     lineas += [f"> {t}" for t in por_que]
     if x["plazo"]:
@@ -760,7 +763,10 @@ def _cuenta(filas):
 
 
 def _semaforo(c):
-    return "  ".join(f"{ICONO[k]} {c[k]} {SINGULAR[k] if c[k] == 1 else PLURAL[k]}" for k in (1, 2, 3, 4) if c[k]) or "Sin hallazgos"
+    partes = [f"{ICONO[k]} {c[k]} {SINGULAR[k] if c[k] == 1 else PLURAL[k]}" for k in (1, 2, 3, 4) if c[k]]
+    if c.get("sin_prioridad"):
+        partes.append(f"{SIN_ICONO} {c['sin_prioridad']} sin prioridad")
+    return "  ".join(partes) or "Sin hallazgos"
 
 
 CAMPOS = """v.hallazgo_id AS id, v.cve, v.activo_codigo, v.expuesto_internet, v.prioridad_final, v.puntaje_riesgo,
@@ -789,7 +795,7 @@ def alerta(con, cfg):
     c = _cuenta(filas)
     peor = cves[0]["nivel"]
     n = len(cves)
-    titulo = f"{ICONO[peor]} Lyft TI · {n} vulnerabilidad{'es' if n != 1 else ''} nueva{'s' if n != 1 else ''} detectada{'s' if n != 1 else ''}"
+    titulo = f"{ICONO.get(peor, SIN_ICONO)} Lyft TI · {n} vulnerabilidad{'es' if n != 1 else ''} nueva{'s' if n != 1 else ''} detectada{'s' if n != 1 else ''}"
     kev = sum(1 for x in cves if x["kev"])
     cab = [f"*Resumen:* {_semaforo(c)}"]
     if kev:
@@ -815,7 +821,7 @@ def resumen_diario(con, cfg):
     sistemas = len({f["activo_codigo"] for f in filas})
     kev = sum(1 for x in cves if x["kev"])
     pronto = sum(1 for x in cves if x["plazo"] and x["plazo"] <= datetime.date.today() + datetime.timedelta(days=2))
-    titulo = f"{ICONO[cves[0]['nivel']]} Lyft TI · Resumen diario: {len(cves)} vulnerabilidad{'es' if len(cves) != 1 else ''} abierta{'s' if len(cves) != 1 else ''}"
+    titulo = f"{ICONO.get(cves[0]['nivel'], SIN_ICONO)} Lyft TI · Resumen diario: {len(cves)} vulnerabilidad{'es' if len(cves) != 1 else ''} abierta{'s' if len(cves) != 1 else ''}"
     cab = [f"*Estado hoy:* {_semaforo(c)}",
            f"Afectan a {sistemas} sistema{'s' if sistemas != 1 else ''}."]
     if kev:
