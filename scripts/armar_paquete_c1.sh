@@ -18,7 +18,22 @@ ZIP_ACTUAL="paquetes/lti-nucleo-$ACTUAL.zip"
 SHA_LOCAL=$(openssl dgst -sha256 -binary "$ZIP_ACTUAL" | base64)
 echo "Version desplegada: $ACTUAL   sha256 local: $SHA_LOCAL"
 DIFERENTES=0
-for f in lti-normalizacion-curada lti-carga-vulnerabilidades lti-cruce-rds lti-api-datos lti-api-sistema; do
+# Lambdas que usan el paquete del nucleo: se leen de la plantilla (S3Key lti-nucleo-${VersionNucleo}) y se
+# resuelven a su nombre real en el stack. Antes era una lista fija que quedo con nombres que ya no existen.
+NUCLEO=""
+for id in $(python3 - <<'PY'
+import re
+t = open("infra/plantilla-aws.yaml", encoding="utf-8").read()
+for nombre, cuerpo in re.findall(r"^  (\w+):\n((?:    .*\n|\s*\n)+)", t.split("\nResources:\n", 1)[1], re.M):
+    if "AWS::Lambda::Function" in cuerpo and "lti-nucleo-${VersionNucleo}" in cuerpo:
+        print(nombre)
+PY
+); do
+  NUCLEO="$NUCLEO $(aws cloudformation describe-stack-resource --stack-name "$STACK" --logical-resource-id "$id" \
+    --region "$REGION" --profile "$PERFIL" --query StackResourceDetail.PhysicalResourceId --output text)"
+done
+[ -n "${NUCLEO// /}" ] || { echo "DETENIDO: no encontre en la plantilla Lambdas que usen lti-nucleo"; exit 1; }
+for f in $NUCLEO; do
   SHA=$(aws lambda get-function-configuration --function-name "$f" --region "$REGION" --profile "$PERFIL" --query CodeSha256 --output text)
   if [ "$SHA" = "$SHA_LOCAL" ]; then echo "  igual     $f"; else echo "  DISTINTO  $f"; DIFERENTES=$((DIFERENTES + 1)); fi
 done
