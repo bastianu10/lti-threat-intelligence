@@ -746,6 +746,6 @@ GRANT SELECT ON organizaciones, usuarios, equipos, activos, despliegues, desplie
                 hallazgos, evaluaciones, evaluacion_senales, decisiones, planes_remediacion, plan_pasos,
                 notificaciones, v_hallazgos_tablero, v_exclusiones_vigentes, v_decisiones_historial,
                 v_activos_recertificacion TO ti_dashboard;
-GRANT INSERT (tenant_id, hallazgo_id, estado_nuevo, justificacion, vence_en) ON decisiones TO ti_dashboard;
+-- P0.8: sin INSERT en decisiones para ti_dashboard (ver bd/api.sql).
 
 COMMIT;

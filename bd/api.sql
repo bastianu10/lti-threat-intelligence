@@ -106,3 +106,12 @@ GRANT SELECT ON v_lista_oficial TO ti_dashboard;
 REVOKE INSERT ON evaluaciones, evaluacion_senales FROM ti_output_guard;
 
 COMMIT;
+
+-- P0.8: el panel observa; no registra decisiones. ti_dashboard tenia INSERT por columnas en decisiones
+-- (estado_nuevo, justificacion, vence_en...) sin que la API lo usara: el unico que escribe decisiones es el
+-- cruce (ti_cruce, reaperturas) y el trigger aplicar_decision(). Un flujo de aprobacion del dueno tendra su propio
+-- rol acotado (como ti_panel_alta), con autenticacion, auditoria e idempotencia. Revocar a nivel tabla quita
+-- tambien los privilegios por columna; es seguro repetirlo.
+BEGIN;
+REVOKE INSERT ON decisiones FROM ti_dashboard;
+COMMIT;

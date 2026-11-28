@@ -34,7 +34,23 @@ def main():
         print("No se pudo listar por tenant (row_security off):", type(e).__name__, str(e)[:100])
     p0_3(con)
     datos_hir(con)
+    escrituras_dashboard(con)
     con.close()
+
+
+def escrituras_dashboard(con):
+    """P0.8: el rol del panel (ti_dashboard) solo deberia escribir metricas_diarias (snapshot) y alertas_enviadas."""
+    print("P0.8 escrituras de ti_dashboard:")
+    t = con.run("""SELECT table_name, string_agg(privilege_type, ',' ORDER BY privilege_type)
+                      FROM information_schema.role_table_grants
+                     WHERE grantee = 'ti_dashboard' AND privilege_type NOT IN ('SELECT','REFERENCES','TRIGGER')
+                     GROUP BY 1 ORDER BY 1""")
+    print("  por tabla: " + (", ".join(f"{a}:{b}" for a, b in t) or "ninguna"))
+    c = con.run("""SELECT table_name, privilege_type, string_agg(column_name, ',' ORDER BY column_name)
+                      FROM information_schema.column_privileges
+                     WHERE grantee = 'ti_dashboard' AND privilege_type NOT IN ('SELECT','REFERENCES')
+                     GROUP BY 1, 2 ORDER BY 1""")
+    print("  por columna: " + (", ".join(f"{a}:{b}({x})" for a, b, x in c) or "ninguna"))
 
 
 def datos_hir(con):
