@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- F-4: CSP estricta. Si cambias el script en linea, recalcula su sha256 (scripts/csp_hash.py). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Uh1IowGL/WKhyNClpgiP0sL2jWrEXH8Q8pW+UeVFG2g='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://cognito-idp.us-east-2.amazonaws.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-UHqZZ80MKfL2uFfsk7ICvw+NkMd6ZgvO9w3g0oLfFBw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://cognito-idp.us-east-2.amazonaws.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lyft Threat Intelligence</title>
 <meta name="color-scheme" content="light dark">
@@ -328,6 +328,17 @@ a.cat-k:hover,a.cat-k:focus-visible{outline:2px solid var(--p2);outline-offset:-
 .ev-seg:focus-visible{outline:2px solid var(--fg);outline-offset:1px}
 .ev-sv{background:var(--warn)}.ev-sa{background:color-mix(in srgb,var(--fg) 32%,transparent)}.ev-na{background:var(--line2)}.ev-se{background:var(--soft2);box-shadow:inset 0 0 0 1px var(--line2)}
 .ev-ok{background:var(--ok)}
+.dep-cad{list-style:none;padding:0;margin:0 0 6px;display:flex;flex-direction:column;gap:4px}
+.dep-cad li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.dep-rol{min-width:150px;color:var(--muted);font-size:12px}
+.dep-g{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:start}
+.dep-col h4{font-size:12px;margin:0 0 6px;color:var(--muted)}
+.dep-n{border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin-bottom:6px;font-size:12.5px;overflow-wrap:anywhere}
+.dep-n.dep-2{border-style:dashed}
+.dep-n .cat-sub{display:block}
+.dep-centro{display:flex;flex-direction:column;align-items:center;gap:2px;padding-top:22px;font-size:12px;color:var(--muted)}
+.dep-centro b{color:var(--fg);font-family:var(--f-mono);font-size:11.5px;writing-mode:horizontal-tb}
+@media(max-width:520px){.dep-g{grid-template-columns:1fr}.dep-centro{flex-direction:row;padding:0}}
 .trat-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .trat-col{background:var(--soft);border-radius:12px;padding:10px;min-width:0}
 .trat-col h3{font-size:12.5px;margin:0 0 8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
@@ -612,6 +623,15 @@ MOCK["asesoria"]={disponible:true,vigente:true,corrida_id:"demo0000",generado_en
   motor_reglas:{razones:[{codigo:"APLICABILIDAD",explicacion:"Ejemplo: estado de aplicabilidad candidate."},{codigo:"VERIFICACION_PREVIA",explicacion:"Ejemplo: no se calcula riesgo confirmado sin demostrar aplicabilidad."},{codigo:"PISO_CRUCE_CONSIDERADO",explicacion:"Ejemplo: piso del cruce P1; final P1."}],
     advertencias:["KEV_NO_VERIFICADO","EXPOSICION_SIN_EVIDENCIA","INVENTARIO_NO_VIGENTE"],origen_piso:"kev",piso_efectivo:1,escala:"ordinal_1_9"},
   contexto_negocio:{version:"ejemplo",aprobado:false}};
+MOCK["dependencias"]={hallazgo_id:"t1",activo:{activo_codigo:"envoy-gateway",activo:"Envoy API Gateway",criticidad:5,ambiente:"produccion",dominio_negocio:"Movilidad"},
+  responsables:{dueno_activo:"Ana García",equipo:"Plataforma",dueno_riesgo:null,implementador:null,revisor_seguridad:null},
+  nodos:[{despliegue_id:"d1",activo_codigo:"auth-oidc",criticidad:5,salto:1,direccion:"dependiente",hallazgos_abiertos:1,peor_prioridad:2},
+    {despliegue_id:"d2",activo_codigo:"app-movil",criticidad:4,salto:2,direccion:"dependiente",hallazgos_abiertos:0,peor_prioridad:null},
+    {despliegue_id:"d3",activo_codigo:"redis-sessions",criticidad:4,salto:1,direccion:"depende_de",hallazgos_abiertos:1,peor_prioridad:2}],
+  aristas:[],truncado:false,fuente:"Ejemplo · despliegue_dependencias, 2 saltos"};
+MOCK["historial"]=(function(){var f=function(d){return new Date(Date.now()-d*864e5).toISOString().slice(0,10)};return {dias_con_metricas:10,suficiente:false,
+  cohortes:[{dia:f(0),detectados:3,abiertos:3,cerrados:0,con_cambio_prioridad:0,con_decision:0},{dia:f(2),detectados:4,abiertos:4,cerrados:0,con_cambio_prioridad:0,con_decision:0},{dia:f(5),detectados:3,abiertos:3,cerrados:0,con_cambio_prioridad:0,con_decision:0}],
+  nota:"Una cohorte = hallazgos detectados el mismo día; cada hallazgo cuenta una vez."}})();
 MOCK["sistema/salud"]=(function(){var ahora=Date.now();return {nota:"SUCCEEDED solo indica que la máquina terminó; 'integración' revisa motor, agente y avisos.",
   items:[0,1,2,3,4,5].map(function(i){var ini=ahora-(i*3+1)*36e5,res=i===2,par=i===4;
     return {nombre:"ejemplo-"+i,estado:"SUCCEEDED",inicio:new Date(ini).toISOString(),fin:new Date(ini+9*6e4).toISOString(),tipo:res?"resumen":"fuentes",
@@ -674,7 +694,7 @@ function abrirAsesoria(fila,boton){
   aseCerrar();aseCerrar.foco=boton||null;
   var f=document.createElement("div");f.id="ase-fondo";
   f.innerHTML='<aside id="ase" role="dialog" aria-modal="true" aria-labelledby="ase-t"><header><div><h2 id="ase-t">Asesoría del agente</h2><p class="mono">'+esc(fila.cve)+' · '+esc(fila.activo_codigo)+'</p></div><button class="iconbtn" id="ase-x" aria-label="Cerrar">'+IC.x+'</button></header>'+
-    '<div class="ase-aviso">'+IC.warn+'<span><b>Asesoría de IA, no vinculante.</b> No cambia la prioridad ni el estado del hallazgo. El dueño del activo decide.</span></div><div id="ase-c"><p class="empty">Cargando…</p></div></aside>';
+    '<div class="ase-aviso">'+IC.warn+'<span><b>Asesoría de IA, no vinculante.</b> No cambia la prioridad ni el estado del hallazgo. El dueño del activo decide.</span></div><div id="ase-c"><p class="empty">Cargando…</p></div><div id="ase-dep"></div></aside>';
   document.body.appendChild(f);
   f.addEventListener("click",function(e){if(e.target===f)aseCerrar()});
   document.getElementById("ase-x").addEventListener("click",aseCerrar);document.addEventListener("keydown",aseTecla);
@@ -683,6 +703,25 @@ function abrirAsesoria(fila,boton){
     var c=document.getElementById("ase-c");if(!c)return;
     c.innerHTML=a&&a.disponible?aseHtml(a,fila):'<p class="empty">'+esc(a&&a.motivo||"Sin asesoría disponible.")+'</p>';
   },function(e){var c=document.getElementById("ase-c");if(c)c.innerHTML='<p class="empty">'+esc(e.message)+'</p>'});
+  api("dependencias?hallazgo="+encodeURIComponent(fila.id||"")).then(function(d){
+    var c=document.getElementById("ase-dep");if(c)c.innerHTML=depHtml(d);
+  },function(e){var c=document.getElementById("ase-dep");if(c)c.innerHTML=aseSec("Activo, responsables y dependencias",'<p class="empty">'+esc(e.message)+'</p>')});
+}
+/* I (responsables) + H (dependencias a 2 saltos). Relaciones verificadas del inventario; una dependencia técnica no es
+   compromiso confirmado ni impacto demostrado, así que no se colorea ni se "propaga" nada. */
+function depHtml(d){
+  var a=d.activo||{},r=d.responsables||{},ns=d.nodos||[];
+  function rol(t,v){return '<li><span class="dep-rol">'+t+'</span>'+(v?'<b>'+esc(v)+'</b>':'<span class="pill st-off">Sin definir</span>')+'</li>'}
+  var resp='<ol class="dep-cad">'+rol("Activo",(a.activo||a.activo_codigo||"")+(a.criticidad?" · criticidad "+a.criticidad:""))+rol("Dueño del activo",r.dueno_activo)+rol("Equipo",r.equipo)+
+    rol("Dueño del riesgo",r.dueno_riesgo)+rol("Implementa la corrección",r.implementador)+rol("Revisión de seguridad",r.revisor_seguridad)+'</ol>'+
+    '<p class="ase-m">Dueño y equipo vienen del inventario. Los demás roles no existen todavía como datos: se muestran sin definir, no se suponen. Ser dueño no equivale a aprobar.</p>';
+  function col(dir,titulo){var xs=ns.filter(function(n){return n.direccion===dir});
+    return '<div class="dep-col"><h4>'+titulo+' <span class="cat-sub">'+xs.length+'</span></h4>'+(xs.length?xs.map(function(n){
+      return '<div class="dep-n'+(n.salto>1?' dep-2':'')+'"><b>'+esc(n.activo_codigo||"—")+'</b><span class="cat-sub">'+(n.salto>1?'2 saltos':'directa')+(n.criticidad?' · criticidad '+n.criticidad:'')+' · '+(n.hallazgos_abiertos?n.hallazgos_abiertos+' hallazgo'+(n.hallazgos_abiertos===1?'':'s')+' abierto'+(n.hallazgos_abiertos===1?'':'s')+(n.peor_prioridad?' (P'+n.peor_prioridad+')':''):'sin hallazgos abiertos')+'</span></div>'}).join(""):'<p class="cat-sub">Ninguna registrada.</p>')+'</div>'}
+  var grafo=ns.length?'<div class="dep-g">'+col("dependiente","Dependen de este activo")+'<div class="dep-centro"><span>←</span><b>'+esc(a.activo_codigo||"")+'</b><span>→</span></div>'+col("depende_de","Este activo depende de")+'</div>':
+    '<p class="empty">El inventario no registra dependencias para este despliegue.</p>';
+  return aseSec("Responsables",resp)+aseSec("Dependencias del despliegue",grafo+
+    '<p class="ase-m">'+esc(d.fuente||"")+(d.truncado?' · se muestran los primeros nodos':'')+'. Que un activo dependa de otro no prueba que el hallazgo lo afecte: hay que verificarlo.</p>');
 }
 function aseHtml(a,fila){
   var m=a.motor||{},pc=PRIO[fila.prioridad_final],pm=PRIO[m.prioridad_final],r=a.recomendacion||{},es=a.escenario||{},
@@ -1182,6 +1221,7 @@ var WIDGETS={
   d_pxi:{t:"Probabilidad × impacto (valoraciones válidas)",src:"asesoría · propuesta P/I · aplicabilidad",spans:[4,6,12],span:6,need:["catalogo"]},
   k_acc:{t:"Acciones sugeridas por el agente",src:"asesoría aceptada por guard · plan y controles",spans:[4,6,12],span:6,need:["catalogo"]},
   g_act:{t:"Concentración por activo",src:"hallazgos ⨝ activos · por prioridad",spans:[6,8,12],span:12,need:["catalogo"]},
+  r_hist:{t:"Evolución por cohorte de detección",src:"hallazgos · evaluaciones · decisiones · metricas_diarias",spans:[6,8,12],span:6,need:["historial"]},
   s_salud:{t:"Salud e integridad del flujo",src:"Step Functions · salida de cada ejecución",spans:[6,8,12],span:12,need:["sistema/salud"]},
   feeds:{t:"Estado de las fuentes",src:"configuración · flujo",spans:[4,6,12],span:4,need:["sistema/configuracion","sistema/ejecuciones"]},
   sinreg:{t:"Recursos sin registrar",src:"recursos_descubiertos",spans:[4,6,12],span:6,need:["recursos"]},
@@ -1378,6 +1418,15 @@ var R={
       '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">Hallazgos únicos por activo ('+it.length+' en '+filas.length+' activos'+(filas.length>12?'; se muestran los 12 con más urgencia, el resto en la cola':'')+'). Cada hallazgo pertenece a un solo despliegue, así que no hay doble conteo. Más hallazgos no equivale a más impacto de negocio.</p>';
     var sm=b.querySelector("#g-modo");if(sm)sm.addEventListener("change",function(){b._modo=sm.value;R.g_act(b)});
     b.querySelectorAll("[data-go]").forEach(function(x){function ir(){location.hash=x.dataset.go}x.addEventListener("click",ir);x.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();ir()}})});
+  },
+  r_hist:function(b){
+    var d=dato("historial");if(!d)return falla(b,"historial");
+    var cs=d.cohortes||[];if(!cs.length)return vacio(b,"Todavía no hay hallazgos detectados.");
+    var tot=cs.reduce(function(a,c){return a+c.detectados},0);
+    b.innerHTML=(d.suficiente?'':'<p class="ctx-aviso">Historia insuficiente para hablar de tendencia: '+cs.length+' día'+(cs.length===1?'':'s')+' de detección y '+d.dias_con_metricas+' de métricas (se requieren 14). Se muestran los hechos, sin interpretar mejora o deterioro.</p>')+
+      '<div class="usrs-tbl"><table class="tran-t"><thead><tr><th style="text-align:left">Detectados el</th><th>Detectados</th><th>Siguen abiertos</th><th>Cerrados</th><th>Cambió su prioridad</th><th>Con decisión</th></tr></thead><tbody>'+
+      cs.map(function(c){return '<tr><td style="text-align:left">'+esc(repFecha(c.dia))+'</td><td>'+c.detectados+'</td><td>'+c.abiertos+'</td><td>'+c.cerrados+'</td><td>'+c.con_cambio_prioridad+'</td><td>'+c.con_decision+'</td></tr>'}).join("")+
+      '</tbody></table></div><p style="font-size:12px;color:var(--muted);margin:8px 0 0">'+tot+' hallazgos en '+cs.length+' cohortes; cada hallazgo cuenta una vez, en el día en que se detectó (no por cada corrida). Un cambio de prioridad es reclasificación, no reducción de riesgo.</p>';
   },
   s_salud:function(b){
     var d=dato("sistema/salud");if(!d)return falla(b,"sistema/salud");

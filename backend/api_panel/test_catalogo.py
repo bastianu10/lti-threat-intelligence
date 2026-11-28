@@ -159,5 +159,64 @@ class ValoracionYAcciones(unittest.TestCase):
         self.assertEqual(c, {"verificacion": 2, "contencion": 1})
 
 
+
+
+class DependenciasEHistorial(unittest.TestCase):
+    D0, D1, D2, D3 = ("dddddddd-0000-4000-8000-00000000000" + str(i) for i in range(4))
+
+    def falso_q(self, centro=True):
+        D0, D1, D2, D3 = self.D0, self.D1, self.D2, self.D3
+
+        def q(con, sql, **kw):
+            if "FROM v_hallazgos_tablero v" in sql and "LEFT JOIN usuarios" in sql:
+                return [{"despliegue_id": D0, "activo_codigo": "envoy", "activo": "Envoy", "criticidad": 5,
+                         "ambiente": "produccion", "dominio_negocio": "Movilidad", "dueno": "Ana", "equipo": "Plataforma"}] if centro else []
+            if "WITH RECURSIVE" in sql:
+                return [{"desde": D0, "hacia": D1, "tipo": "ejecucion", "salto": 1, "direccion": "depende_de"},
+                        {"desde": D1, "hacia": D2, "tipo": "ejecucion", "salto": 2, "direccion": "depende_de"},
+                        {"desde": D3, "hacia": D0, "tipo": "ejecucion", "salto": 1, "direccion": "dependiente"},
+                        {"desde": D2, "hacia": D0, "tipo": "ejecucion", "salto": 2, "direccion": "depende_de"}]   # ciclo
+            if "FROM despliegues d JOIN activos" in sql:
+                return [{"despliegue_id": x, "activo_codigo": c, "activo": c, "criticidad": 3, "ambiente": "produccion",
+                         "hallazgos_abiertos": 0, "peor_prioridad": None} for x, c in ((D1, "auth"), (D2, "db"), (D3, "app"))]
+            raise AssertionError(sql[:60])
+        return q
+
+    def correr(self, fn, p, **kw):
+        q0 = A._q
+        A._q = self.falso_q(**kw)
+        try:
+            return fn(None, p)
+        finally:
+            A._q = q0
+
+    def test_dependencias_y_responsables(self):
+        r = self.correr(A.dependencias, {"hallazgo": H1})
+        self.assertEqual(r["responsables"]["dueno_activo"], "Ana")
+        self.assertIsNone(r["responsables"]["dueno_riesgo"])            # no existe como dato: no se inventa
+        por = {n["activo_codigo"]: (n["direccion"], n["salto"]) for n in r["nodos"]}
+        self.assertEqual(por, {"auth": ("depende_de", 1), "db": ("depende_de", 2), "app": ("dependiente", 1)})
+        self.assertNotIn(self.D0, [str(n["despliegue_id"]) for n in r["nodos"]])   # el centro no es vecino de si mismo
+
+    def test_dependencias_valida_id_y_tenant(self):
+        with self.assertRaises(A.ErrorCliente) as e:
+            self.correr(A.dependencias, {"hallazgo": "x' OR 1=1"})
+        self.assertEqual(e.exception.codigo, 400)
+        with self.assertRaises(A.ErrorCliente) as e:
+            self.correr(A.dependencias, {"hallazgo": H1}, centro=False)   # RLS: otro tenant = no encontrado
+        self.assertEqual(e.exception.codigo, 404)
+
+    def test_historial_insuficiente(self):
+        q0 = A._q
+        A._q = lambda con, sql, **kw: [{"n": 10}] if "metricas_diarias" in sql else [
+            {"dia": "2026-11-28", "detectados": 3, "abiertos": 3, "cerrados": 0, "con_cambio_prioridad": 0, "con_decision": 0}]
+        try:
+            r = A.historial(None, {})
+        finally:
+            A._q = q0
+        self.assertFalse(r["suficiente"])
+        self.assertEqual(r["cohortes"][0]["detectados"], 3)
+
+
 if __name__ == "__main__":
     unittest.main()

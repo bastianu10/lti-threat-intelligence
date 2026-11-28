@@ -12,6 +12,8 @@ Rutas (API Gateway HTTP, con Cognito delante):
   GET  /api/ambiguos           casos que el cruce determinista no pudo decidir (aun no se guardan)
   GET  /api/bandeja            bandeja HITL de solo lectura: hallazgos por estado + bitacora de decisiones
   GET  /api/catalogo           hallazgos abiertos + motor sombra + asesoria (por hallazgo_id), con procedencia
+  GET  /api/dependencias?hallazgo=<uuid>  activo, responsables y dependencias a 2 saltos (H + I)
+  GET  /api/historial          cohortes por dia de deteccion (R)
   GET  /api/transiciones       matriz 4x4 de prioridad oficial -> motor sombra (solo lectura, 'no comparable' si falta)
   GET  /api/inventario-opciones  duenos, equipos, dominios y enums para el alta de activos (solo lectura)
   POST /api/activos            alta de un activo en el inventario (SOLO admin; escritura acotada con u_panel_alta)
@@ -713,8 +715,11 @@ def catalogo(con, p):
                v.detectado_en, v.no_aplica, v.dominio_negocio, u.nombre AS dueno,
                v.vendor, v.producto, v.version,
                (SELECT max(c.puntaje_base) FROM cvss_metricas c WHERE c.cve = v.cve) AS cvss
+               , e.nombre AS equipo
           FROM v_lista_oficial v
           LEFT JOIN usuarios u ON u.id = v.dueno_id
+          LEFT JOIN activos a ON a.id = v.activo_id
+          LEFT JOIN equipos e ON e.id = a.equipo_id
          WHERE NOT v.es_cerrado
          ORDER BY v.prioridad_final NULLS LAST, v.puntaje_riesgo DESC NULLS LAST, v.detectado_en DESC, v.hallazgo_id
          LIMIT CAST(:n AS integer)""", n=tope)
@@ -757,6 +762,96 @@ def catalogo(con, p):
                                  "motor": "S3 · motor contextual en sombra (no oficial)",
                                  "agente": "S3 · asesoria aceptada por output guard (no vinculante)"}},
             "items": items}
+
+
+# ---------------------------------------------------------------- H + I: dependencias y responsables de un hallazgo
+# Relaciones VERIFICADAS de despliegue_dependencias (RDS, sincronizadas desde el inventario/CMDB), a 1 y 2 saltos.
+# Una dependencia tecnica NO es compromiso confirmado ni impacto demostrado: el panel no calcula "propagacion".
+# Responsables: dueno y equipo del activo (RDS). Dueno del riesgo, implementador y revisor no existen como datos.
+DEP_MAX_NODOS = 40
+
+
+def dependencias(con, p):
+    hid = str(p.get("hallazgo") or "").strip().lower()
+    if not RE_UUID.match(hid):
+        raise ErrorCliente(400, "Identificador de hallazgo invalido")
+    centro = _q(con, """
+        SELECT v.despliegue_id, v.activo_codigo, v.activo, v.criticidad, v.ambiente, v.dominio_negocio,
+               u.nombre AS dueno, e.nombre AS equipo
+          FROM v_hallazgos_tablero v
+          LEFT JOIN usuarios u ON u.id = v.dueno_id
+          LEFT JOIN activos a ON a.id = v.activo_id
+          LEFT JOIN equipos e ON e.id = a.equipo_id
+         WHERE v.hallazgo_id = CAST(:h AS uuid)""", h=hid)
+    if not centro:
+        raise ErrorCliente(404, "Hallazgo no encontrado")
+    c = centro[0]
+    aristas = _q(con, """
+        WITH RECURSIVE abajo(desde, hacia, tipo, salto) AS (          -- de que depende el despliegue
+            SELECT d.despliegue_id, d.depende_de_id, d.tipo, 1 FROM despliegue_dependencias d
+             WHERE d.despliegue_id = CAST(:dp AS uuid)
+            UNION
+            SELECT d.despliegue_id, d.depende_de_id, d.tipo, a.salto + 1 FROM despliegue_dependencias d
+              JOIN abajo a ON d.despliegue_id = a.hacia WHERE a.salto < 2),
+        arriba(desde, hacia, tipo, salto) AS (                        -- quien depende del despliegue
+            SELECT d.despliegue_id, d.depende_de_id, d.tipo, 1 FROM despliegue_dependencias d
+             WHERE d.depende_de_id = CAST(:dp AS uuid)
+            UNION
+            SELECT d.despliegue_id, d.depende_de_id, d.tipo, a.salto + 1 FROM despliegue_dependencias d
+              JOIN arriba a ON d.depende_de_id = a.desde WHERE a.salto < 2)
+        SELECT desde, hacia, tipo, salto, 'depende_de' AS direccion FROM abajo
+        UNION ALL
+        SELECT desde, hacia, tipo, salto, 'dependiente' FROM arriba
+        LIMIT 200""", dp=c["despliegue_id"])
+    ids, salto, direc = [], {}, {}
+    for a in aristas:
+        otro = a["hacia"] if a["direccion"] == "depende_de" else a["desde"]
+        if otro == c["despliegue_id"]:
+            continue
+        k = str(otro)
+        if k not in salto or a["salto"] < salto[k]:
+            salto[k], direc[k] = a["salto"], a["direccion"]
+        if k not in ids:
+            ids.append(k)
+    ids = sorted(ids, key=lambda k: (salto[k], k))[:DEP_MAX_NODOS]
+    nodos = []
+    if ids:
+        nodos = _q(con, """
+            SELECT d.id AS despliegue_id, a.codigo AS activo_codigo, a.nombre AS activo, a.criticidad, d.ambiente,
+                   (SELECT count(*) FROM v_hallazgos_tablero t WHERE t.despliegue_id = d.id AND NOT t.es_cerrado) AS hallazgos_abiertos,
+                   (SELECT min(t.prioridad_final) FROM v_hallazgos_tablero t WHERE t.despliegue_id = d.id AND NOT t.es_cerrado) AS peor_prioridad
+              FROM despliegues d JOIN activos a ON a.tenant_id = d.tenant_id AND a.id = d.activo_id
+             WHERE d.id = ANY(CAST(:ids AS uuid[]))""", ids="{" + ",".join(ids) + "}")
+        for n in nodos:
+            k = str(n["despliegue_id"])
+            n["salto"], n["direccion"] = salto[k], direc[k]
+    return {"hallazgo_id": hid,
+            "activo": {k: c[k] for k in ("activo_codigo", "activo", "criticidad", "ambiente", "dominio_negocio")},
+            "responsables": {"dueno_activo": c["dueno"], "equipo": c["equipo"],
+                             "dueno_riesgo": None, "implementador": None, "revisor_seguridad": None},
+            "nodos": sorted(nodos, key=lambda n: (n["direccion"], n["salto"], n["activo_codigo"] or "")),
+            "aristas": [{"desde": str(a["desde"]), "hacia": str(a["hacia"]), "tipo": a["tipo"]} for a in aristas],
+            "truncado": len(salto) > DEP_MAX_NODOS,
+            "fuente": "RDS · despliegue_dependencias (inventario/CMDB), 2 saltos"}
+
+
+# ---------------------------------------------------------------- R: historial por cohorte (dia de deteccion)
+# Cada hallazgo cuenta UNA vez, en la cohorte del dia en que se detecto (no por cada corrida). Cerrado = estado
+# terminal actual; cambio de prioridad = mas de un valor en sus evaluaciones deterministas.
+def historial(con, _p):
+    cohortes = _q(con, """
+        SELECT h.detectado_en::date AS dia, count(*) AS detectados,
+               count(*) FILTER (WHERE NOT e.es_cerrado) AS abiertos, count(*) FILTER (WHERE e.es_cerrado) AS cerrados,
+               count(*) FILTER (WHERE (SELECT count(DISTINCT x.prioridad_final) FROM evaluaciones x
+                                        WHERE x.tenant_id = h.tenant_id AND x.hallazgo_id = h.id AND x.ejecucion_id IS NULL) > 1)
+                   AS con_cambio_prioridad,
+               count(*) FILTER (WHERE EXISTS (SELECT 1 FROM decisiones d WHERE d.tenant_id = h.tenant_id AND d.hallazgo_id = h.id)) AS con_decision
+          FROM hallazgos h JOIN estados_hallazgo e ON e.codigo = h.estado
+         GROUP BY 1 ORDER BY 1 DESC LIMIT 60""")
+    dias_metricas = _q(con, "SELECT count(*) AS n FROM metricas_diarias")[0]["n"]
+    return {"cohortes": cohortes, "dias_con_metricas": dias_metricas,
+            "suficiente": len(cohortes) >= 14 and dias_metricas >= 14,
+            "nota": "Una cohorte = hallazgos detectados el mismo dia; cada hallazgo cuenta una vez."}
 
 
 # ---------------------------------------------------------------- Alta de activos (P2.1): SOLO admin
@@ -868,7 +963,8 @@ def crear_activo(event):
 RUTAS = {"resumen": resumen, "tendencia": tendencia, "hallazgos": hallazgos, "recursos": recursos,
          "cobertura": cobertura, "por-criticidad": por_criticidad, "ambiguos": ambiguos,
          "asesoria": asesoria, "reporte-semanal": reporte_semanal, "bandeja": bandeja,
-         "transiciones": transiciones, "inventario-opciones": inventario_opciones, "catalogo": catalogo}
+         "transiciones": transiciones, "inventario-opciones": inventario_opciones, "catalogo": catalogo,
+         "dependencias": dependencias, "historial": historial}
 
 
 NIVEL = {"critica": 1, "alta": 2, "media": 3, "baja": 4}

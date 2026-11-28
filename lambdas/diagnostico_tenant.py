@@ -33,7 +33,33 @@ def main():
     except Exception as e:
         print("No se pudo listar por tenant (row_security off):", type(e).__name__, str(e)[:100])
     p0_3(con)
+    datos_hir(con)
     con.close()
+
+
+def datos_hir(con):
+    """Disponibilidad de datos para las visualizaciones H (dependencias), I (responsables) y R (historial)."""
+    print("Datos para H/I/R (tenant Lyft):")
+    con.run("SELECT set_config('app.tenant_id', :t, false)", t=TENANT_LYFT)
+    consultas = {
+        "dependencias entre despliegues": "SELECT count(*) FROM despliegue_dependencias",
+        "  por tipo": "SELECT string_agg(tipo || '=' || n, ', ') FROM (SELECT tipo, count(*) n FROM despliegue_dependencias GROUP BY 1) x",
+        "  despliegues con hallazgo abierto y alguna dependencia": "SELECT count(DISTINCT v.despliegue_id) FROM v_hallazgos_tablero v "
+            "JOIN despliegue_dependencias d ON d.despliegue_id = v.despliegue_id OR d.depende_de_id = v.despliegue_id WHERE NOT v.es_cerrado",
+        "activos con equipo asignado": "SELECT count(*) FILTER (WHERE equipo_id IS NOT NULL) || ' de ' || count(*) FROM activos WHERE dado_de_baja_en IS NULL",
+        "equipos": "SELECT count(*) FROM equipos",
+        "recertificaciones": "SELECT count(*) FROM recertificaciones",
+        "evaluaciones (historial de prioridad)": "SELECT count(*) || ' en ' || count(DISTINCT hallazgo_id) || ' hallazgos, ' || count(DISTINCT evaluado_en::date) || ' dias' FROM evaluaciones",
+        "  hallazgos con mas de una prioridad en su historial": "SELECT count(*) FROM (SELECT hallazgo_id FROM evaluaciones WHERE ejecucion_id IS NULL GROUP BY 1 HAVING count(DISTINCT prioridad_final) > 1) x",
+        "hallazgos (todos) y detectados por dia": "SELECT count(*) || ' total, ' || count(DISTINCT detectado_en::date) || ' dias distintos de deteccion' FROM hallazgos",
+        "decisiones (transiciones de estado)": "SELECT count(*) FROM decisiones",
+        "metricas_diarias (dias)": "SELECT count(*) || ' (' || coalesce(min(dia)::text,'-') || ' a ' || coalesce(max(dia)::text,'-') || ')' FROM metricas_diarias",
+    }
+    for etq, sql in consultas.items():
+        try:
+            print(f"  {etq}: {con.run(sql)[0][0]}")
+        except Exception as e:
+            print(f"  {etq}: error {type(e).__name__} {str(e)[:80]}")
 
 
 def p0_3(con):

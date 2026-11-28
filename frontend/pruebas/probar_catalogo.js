@@ -115,6 +115,24 @@ const tarjeta = (d, etq) => { const k = [...d.querySelectorAll(".cat-k")].find(x
   ({ w, d, errores } = cargar(base, "#hallazgos?comp=" + encodeURIComponent("Envoy · envoy · 1.30.2"))); await espera(700);
   comprobar(filas(d) === 2 && /Componente:/.test(d.querySelector("main").textContent), "el filtro por componente se aplica y se muestra como chip");
 
+  console.log("== 6. H (dependencias), I (responsables) y R (cohortes)");
+  ({ w, d, errores } = cargar(base, "#hallazgos")); await espera(700);
+  d.querySelector("#cat-cuerpo tbody tr").click(); await espera(700);
+  const dep = d.getElementById("ase-dep");
+  comprobar(!!dep && /Dueño del activo/.test(dep.textContent) && /Ana García/.test(dep.textContent), "I: muestra dueño y equipo del activo");
+  comprobar(dep && (dep.textContent.match(/Sin definir/g) || []).length === 3, "I: dueño del riesgo, implementador y revisor quedan «Sin definir»");
+  comprobar(dep && /Dependen de este activo/.test(dep.textContent) && /auth-oidc/.test(dep.textContent) && /redis-sessions/.test(dep.textContent), "H: dependencias en ambas direcciones");
+  comprobar(dep && dep.querySelectorAll(".dep-2").length === 1 && /no prueba que el hallazgo lo afecte/.test(dep.textContent), "H: distingue 2 saltos y aclara que no es impacto demostrado");
+  comprobar(d.getElementById("ase").querySelectorAll("button").length === 1, "la ficha sigue sin acciones: el único botón es Cerrar");
+  ({ w, d, errores } = cargar(base, "#panel")); await espera(1500);
+  const R = d.querySelector('[data-id="r_hist"]');
+  comprobar(!!R && /Historia insuficiente/.test(R.textContent) && R.querySelectorAll("tbody tr").length === 3, "R: cohortes con aviso de historia insuficiente");
+  const hostilDep = base.replace(/MOCK\["dependencias"\]=\{hallazgo_id:"t1",activo:\{activo_codigo:"envoy-gateway"/, 'MOCK["dependencias"]={hallazgo_id:"t1",activo:{activo_codigo:"<img src=x onerror=window.__xss=1>"')
+    .replace('activo_codigo:"auth-oidc"', 'activo_codigo:"<img src=x onerror=window.__xss=2>"');
+  ({ w, d, errores } = cargar(hostilDep, "#hallazgos")); await espera(700);
+  d.querySelector("#cat-cuerpo tbody tr").click(); await espera(700);
+  comprobar(!d.querySelector("#ase img") && !w.__xss && /&lt;img|<img/.test(d.getElementById("ase-dep").textContent), "H: nombres hostiles se muestran escapados");
+
   console.log(`\n${ok} OK, ${fallas} FALLA`);
   process.exit(fallas ? 1 : 0);
 })();
