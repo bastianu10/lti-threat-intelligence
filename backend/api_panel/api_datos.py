@@ -11,6 +11,7 @@ Rutas (API Gateway HTTP, con Cognito delante):
   GET  /api/por-criticidad     hallazgos abiertos por criticidad del activo
   GET  /api/ambiguos           casos que el cruce determinista no pudo decidir (aun no se guardan)
   GET  /api/bandeja            bandeja HITL de solo lectura: hallazgos por estado + bitacora de decisiones
+  GET  /api/catalogo           hallazgos abiertos + motor sombra + asesoria (por hallazgo_id), con procedencia
   GET  /api/transiciones       matriz 4x4 de prioridad oficial -> motor sombra (solo lectura, 'no comparable' si falta)
   GET  /api/inventario-opciones  duenos, equipos, dominios y enums para el alta de activos (solo lectura)
   POST /api/activos            alta de un activo en el inventario (SOLO admin; escritura acotada con u_panel_alta)
@@ -410,16 +411,39 @@ def _docs_agente(bucket, ahora):
     return indice, total
 
 
-def _agente_de(bucket, indice, hid):
+def _corrida_coherente(doc, corrida, hid):
+    """El documento corresponde a la corrida de su ruta en S3. Si el agente REUTILIZO una asesoria vigente, la copia
+    vive en la ruta de la corrida nueva pero conserva su corrida_id original; se acepta solo si 'reutilizada' declara
+    esa corrida nueva y apunta, dentro del mismo tenant y hallazgo, al documento de la corrida original."""
+    if doc.get("corrida_id") == corrida:
+        return True
+    r = doc.get("reutilizada")
+    if not isinstance(r, dict) or r.get("corrida_id") != corrida or not isinstance(r.get("de"), str):
+        return False
+    m = RE_CLAVE_AGENTE.match(r["de"])
+    return bool(m and r["de"].startswith(f"agente/{TENANT}/") and m.group(1) == doc.get("corrida_id")
+                and m.group(2) == hid)
+
+
+def _leer_doc_agente(bucket, indice, hid):
+    """(doc, corrida, fecha) del documento mas reciente y valido del hallazgo, o None."""
     if hid not in indice:
         return None
-    clave, corrida, _ = indice[hid]
+    clave, corrida, fecha = indice[hid]
     try:
         doc = json.loads(_s3().get_object(Bucket=bucket, Key=clave)["Body"].read(MAX_DOC_BYTES + 1))
     except ValueError:
         return None
-    if not _documento_valido(doc, hid) or doc.get("corrida_id") != corrida:
+    if not _documento_valido(doc, hid) or not _corrida_coherente(doc, corrida, hid):
         return None
+    return doc, corrida, fecha
+
+
+def _agente_de(bucket, indice, hid):
+    leido = _leer_doc_agente(bucket, indice, hid)
+    if not leido:
+        return None
+    doc = leido[0]
     rec = (doc.get("recomendacion") or {}).get("efectiva") if isinstance(doc.get("recomendacion"), dict) else None
     esc_ = ((doc.get("salida_validada") or {}).get("escenario_riesgo") or {}) if isinstance(doc.get("salida_validada"), dict) else {}
     return {"recomendacion": rec if rec in RECOMENDACIONES else None,
@@ -532,16 +556,10 @@ def reporte_semanal(con, _p):
 # El motor sombra se lee del documento más reciente del agente en S3 (acotado por 'tope'); los hallazgos
 # sin documento válido del motor se cuentan como 'no comparable'. Es cambio de CLASIFICACIÓN, no remediación.
 def _motor_prioridad_de(bucket, indice, hid):
-    if hid not in indice:
+    leido = _leer_doc_agente(bucket, indice, hid)
+    if not leido:
         return None
-    clave, corrida, _ = indice[hid]
-    try:
-        doc = json.loads(_s3().get_object(Bucket=bucket, Key=clave)["Body"].read(MAX_DOC_BYTES + 1))
-    except ValueError:
-        return None
-    if not _documento_valido(doc, hid) or doc.get("corrida_id") != corrida:
-        return None
-    v = (doc.get("prioridad") or {}).get("final")
+    v = (leido[0].get("prioridad") or {}).get("final")
     return v if isinstance(v, int) and not isinstance(v, bool) and 1 <= v <= 4 else None
 
 
@@ -585,6 +603,120 @@ def transiciones(con, p):
             "matriz": [{"oficial": a, "motor": b, "n": matriz[a][b]} for a in (1, 2, 3, 4) for b in (1, 2, 3, 4)],
             "items": items,
             "nota": "Cambio de clasificación oficial→motor sombra; no implica remediación. El motor opera en modo sombra."}
+
+
+# ---------------------------------------------------------------- Catalogo analitico (visualizaciones A, B, C, Q)
+# Una fila por HALLAZGO abierto (no por CVE ni por activo) de la lista oficial (RDS, con RLS), unida por hallazgo_id
+# (clave real; nunca solo por CVE) con el documento mas reciente y valido del motor/agente en S3 (ultimos 7 dias).
+# Tres autoridades separadas: 'prioridad_oficial' (cruce determinista, RDS), 'motor' (motor contextual en SOMBRA)
+# y 'agente' (asesoria aceptada por el output guard, no vinculante). Sin documento -> motor/agente/evidencia = None:
+# el panel lo muestra como "sin evaluacion", nunca como P4, cero ni evidencia negativa. SOLO LECTURA.
+CATALOGO_MAX = 300
+CATALOGO_HILOS = 8
+RE_CODIGO_ADV = re.compile(r"^[A-Za-z0-9_]{3,60}$")
+# dimension -> advertencias del motor que indican que esa evidencia NO estaba verificada al evaluar.
+# Sin advertencia = el motor no reporto falta ("sin_advertencia"); NO equivale a verificacion positiva.
+EVIDENCIA = (("kev", ("KEV_NO_VERIFICADO",)),
+             ("exposicion", ("EXPOSICION_SIN_EVIDENCIA",)),
+             ("inventario", ("INVENTARIO_NO_VIGENTE", "INVENTARIO_SIN_CONCILIAR")),
+             ("despliegue", ("ESTADO_DESPLIEGUE_DESCONOCIDO",)),
+             ("nvd_cvss", ("CVSS_NO_VERIFICADO_DIARIAMENTE", "ESTADO_NVD_NO_VALIDADO")),
+             ("impacto", ("IMPACTO_CIA_NO_ESPECIFICADO",)))
+APLICABILIDAD = {"confirmed": "confirmada", "confirmada": "confirmada", "candidate": "sin_confirmar",
+                 "not_applicable": "no_aplica", "no_aplica": "no_aplica"}
+
+
+def _codigos(v, n=40):
+    return [x for x in (v if isinstance(v, list) else [])[:n] if isinstance(x, str) and RE_CODIGO_ADV.match(x)]
+
+
+def _evidencia(eval_det):
+    adv = set(_codigos(eval_det.get("advertencias")))
+    out = {dim: ("sin_verificar" if adv.intersection(codigos) else "sin_advertencia") for dim, codigos in EVIDENCIA}
+    ap = eval_det.get("estado_aplicabilidad")
+    out["aplicabilidad"] = APLICABILIDAD.get(ap, "desconocida") if isinstance(ap, str) else "desconocida"
+    return out
+
+
+def _fila_catalogo(doc, corrida, fecha):
+    """Campos de lista blanca del documento del motor/agente para el catalogo."""
+    pr = doc.get("prioridad") if isinstance(doc.get("prioridad"), dict) else {}
+    ent = doc.get("entrada") if isinstance(doc.get("entrada"), dict) else {}
+    ev = ent.get("evaluacion_determinista") if isinstance(ent.get("evaluacion_determinista"), dict) else {}
+    traz = ent.get("trazabilidad") if isinstance(ent.get("trazabilidad"), dict) else {}
+    rec = doc.get("recomendacion") if isinstance(doc.get("recomendacion"), dict) else {}
+    rv = doc.get("revision") if isinstance(doc.get("revision"), dict) else {}
+    pd = doc.get("propuesta_para_dueno") if isinstance(doc.get("propuesta_para_dueno"), dict) else {}
+    sv = doc.get("salida_validada") if isinstance(doc.get("salida_validada"), dict) else {}
+    ap = ev.get("estado_aplicabilidad")
+    motor = {"prioridad": _ent(pr.get("final"), 1, 4), "base": _ent(pr.get("base"), 1, 4),
+             "piso": _ent(pr.get("piso"), 1, 4), "tipo": _t(pr.get("tipo"), 40),
+             "aplicabilidad": _t(ap, 40) if isinstance(ap, str) and RE_CODIGO_ADV.match(ap) else None,
+             "version": _t(traz.get("motor_version"), 60)}
+    r = rec.get("efectiva")
+    agente = {"guard": "aceptada",                     # _documento_valido ya exige estado == "aceptada"
+              "guard_version": _t(doc.get("guard_version"), 40),
+              "recomendacion": r if r in RECOMENDACIONES else None,
+              "revision_requerida": rv.get("requerida") is True,
+              "motivos": _codigos(rv.get("motivos"), 15),
+              "condicion": _t(pd.get("condicion"), 60), "estado_propuesta": _t(pd.get("estado"), 60),
+              "n_verificar": len(sv.get("datos_a_verificar")) if isinstance(sv.get("datos_a_verificar"), list) else None,
+              "corrida_id": corrida, "generado_en": fecha.isoformat() if fecha else None,
+              "reutilizada": isinstance(doc.get("reutilizada"), dict)}
+    return motor, agente, _evidencia(ev)
+
+
+def catalogo(con, p):
+    tope = _entero(p.get("tope"), CATALOGO_MAX, 1, CATALOGO_MAX)
+    filas = _q(con, """
+        SELECT v.hallazgo_id AS id, v.cve, v.activo_codigo, v.activo, v.criticidad, v.ambiente, v.expuesto_internet,
+               v.estado, v.prioridad_final AS prioridad_oficial, v.puntaje_riesgo, v.en_kev, v.epss, v.fecha_limite,
+               v.detectado_en, v.no_aplica, v.dominio_negocio, u.nombre AS dueno,
+               (SELECT max(c.puntaje_base) FROM cvss_metricas c WHERE c.cve = v.cve) AS cvss
+          FROM v_lista_oficial v
+          LEFT JOIN usuarios u ON u.id = v.dueno_id
+         WHERE NOT v.es_cerrado
+         ORDER BY v.prioridad_final NULLS LAST, v.puntaje_riesgo DESC NULLS LAST, v.detectado_en DESC, v.hallazgo_id
+         LIMIT CAST(:n AS integer)""", n=tope)
+    ahora = datetime.datetime.now(datetime.timezone.utc)
+    bucket = os.environ.get("BUCKET_CURADA")
+    leidos, agente_error, docs_ventana = {}, None, 0
+    if not bucket:
+        agente_error = "La lectura del motor/agente no esta configurada en este entorno"
+    else:
+        try:
+            indice, docs_ventana = _docs_agente(bucket, ahora)
+            ids = [str(f["id"]) for f in filas if str(f["id"]) in indice]
+            from concurrent.futures import ThreadPoolExecutor
+            _s3()                                   # un solo cliente, creado antes de los hilos
+            with ThreadPoolExecutor(max_workers=CATALOGO_HILOS) as ex:
+                for hid, r in zip(ids, ex.map(lambda h: _leer_doc_agente(bucket, indice, h), ids)):
+                    if r:
+                        leidos[hid] = r
+        except Exception as e:                      # el catalogo sale igual; el panel muestra el fallo
+            print("catalogo: motor/agente no disponible", type(e).__name__)
+            agente_error = "No se pudo leer el motor/agente; se muestran solo los datos oficiales"
+    items, corridas = [], {}
+    for f in filas:
+        hid = str(f["id"])
+        motor = agente = evid = None
+        if hid in leidos:
+            motor, agente, evid = _fila_catalogo(*leidos[hid])
+            c = agente["corrida_id"]
+            corridas[c] = max(corridas.get(c) or "", agente["generado_en"] or "")
+        po, pm = f["prioridad_oficial"], motor and motor["prioridad"]
+        cambio = None if po is None or pm is None else ("sube" if pm < po else "baja" if pm > po else "igual")
+        items.append(dict(f, id=hid, motor=motor, agente=agente, evidencia=evid, cambio=cambio))
+    return {"meta": {"generado_en": ahora.isoformat(), "unidad": "hallazgo", "total": len(items), "tope": tope,
+                     "truncado": len(items) >= tope, "con_motor": len(leidos), "sin_motor": len(items) - len(leidos),
+                     "docs_en_ventana": docs_ventana, "ventana_dias": REP_DIAS_AGENTE, "modo_motor": "sombra",
+                     "agente_error": agente_error,
+                     "corridas": [{"corrida_id": c, "ultimo": u} for c, u in sorted(corridas.items(),
+                                                                                    key=lambda x: x[1], reverse=True)],
+                     "fuentes": {"oficial": "RDS · v_lista_oficial (cruce determinista)",
+                                 "motor": "S3 · motor contextual en sombra (no oficial)",
+                                 "agente": "S3 · asesoria aceptada por output guard (no vinculante)"}},
+            "items": items}
 
 
 # ---------------------------------------------------------------- Alta de activos (P2.1): SOLO admin
@@ -696,7 +828,7 @@ def crear_activo(event):
 RUTAS = {"resumen": resumen, "tendencia": tendencia, "hallazgos": hallazgos, "recursos": recursos,
          "cobertura": cobertura, "por-criticidad": por_criticidad, "ambiguos": ambiguos,
          "asesoria": asesoria, "reporte-semanal": reporte_semanal, "bandeja": bandeja,
-         "transiciones": transiciones, "inventario-opciones": inventario_opciones}
+         "transiciones": transiciones, "inventario-opciones": inventario_opciones, "catalogo": catalogo}
 
 
 NIVEL = {"critica": 1, "alta": 2, "media": 3, "baja": 4}

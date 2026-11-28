@@ -10,7 +10,7 @@ function cargar(html) {
   const errores = [], vc = new VirtualConsole();
   vc.on("jsdomError", e => { if (!/Could not load|Not implemented: navigation/.test(String(e.message))) errores.push(String(e.message)); });
   vc.on("error", m => errores.push(String(m)));
-  const dom = new JSDOM(html, { runScripts: "dangerously", pretendToBeVisual: true, url: "https://panel.ejemplo/#panel",
+  const dom = new JSDOM(html, { runScripts: "dangerously", pretendToBeVisual: true, url: "https://panel.ejemplo/?demo#panel",
     virtualConsole: vc, beforeParse(w) {
       w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
       w.matchMedia = w.matchMedia || (() => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {} }));

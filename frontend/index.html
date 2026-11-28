@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- F-4: CSP estricta. Si cambias el script en linea, recalcula su sha256 (scripts/csp_hash.py). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-tIK0sl1Y6J6CySIS/DY6tVbDxuTFLwxGvo6+cuAoCCQ='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://cognito-idp.us-east-2.amazonaws.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ii+07TxraeiJ+VqoJMRIDkQU4igbTZT7G9Kd8gMzfA8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://cognito-idp.us-east-2.amazonaws.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lyft Threat Intelligence</title>
 <meta name="color-scheme" content="light dark">
@@ -162,9 +162,9 @@ td.num,th.num{text-align:right}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .empty{color:var(--muted);padding:18px 0;text-align:center}
 @media (max-width:900px){
-  .app{grid-template-columns:1fr}
+  .app{grid-template-columns:minmax(0,1fr)}
   .side{position:static;height:auto;flex-direction:row;align-items:center;flex-wrap:wrap;gap:10px 16px;padding:12px max(16px,env(safe-area-inset-left,0px));border-right:0;border-bottom:1px solid var(--line)}
-  .nav{flex-direction:row}
+  .nav{flex-direction:row;flex-wrap:wrap;min-width:0}
   .side-foot{display:none}
   .main{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
   .w{grid-column:span 12}
@@ -293,6 +293,41 @@ body.sinsesion .main{overflow-x:clip;padding:0;min-height:100vh;display:grid;pla
 #tran-det{margin-top:18px}
 .tran-row{cursor:pointer}
 .tran-row:hover,.tran-row:focus-visible{background:var(--soft)}
+/* ---------- catálogo analítico (A, B, C, Q) ---------- */
+.ctx{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin:0 0 12px}
+.ctx b{color:var(--fg);font-weight:600}
+.ctx>span{min-width:0;overflow-wrap:anywhere}
+a.btn{color:inherit;text-decoration:none}
+.ctx .chip{font-size:11.5px}
+.ctx-aviso{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:8px 12px;font-size:12.5px;margin:0 0 12px}
+.cat-ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.cat-k{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none;min-width:0}
+a.cat-k:hover,a.cat-k:focus-visible{outline:2px solid var(--p2);outline-offset:-2px}
+.cat-k .n{font-size:22px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.cat-k .l{font-size:12px;color:var(--fg);font-weight:600}
+.cat-k .d{font-size:11.5px;color:var(--muted)}
+.cat-f{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;margin:0 0 10px}
+.cat-f label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted);font-weight:600}
+.cat-f input{border:1px solid var(--line2);background:var(--panel);color:var(--fg);border-radius:8px;padding:4px 8px;font-size:12.5px;min-width:0;width:150px}
+.cat-cnt{font-size:12.5px;color:var(--muted);margin:2px 0 8px}
+.cat-cnt b{color:var(--fg)}
+.cat-t td,.cat-t th{white-space:nowrap}
+.cat-t td.wrap{white-space:normal;min-width:120px}
+.cat-sub{display:block;font-size:11px;color:var(--muted)}
+.cat-cambio{font-weight:700;font-size:12px}
+.cat-cambio.sube{color:var(--bad)}.cat-cambio.baja{color:var(--ok)}.cat-cambio.igual{color:var(--muted)}
+.ab{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:end;height:150px;margin:8px 0 6px}
+.ab-g{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;min-width:0}
+.ab-bars{display:flex;gap:4px;align-items:flex-end;height:calc(100% - 36px);width:100%;justify-content:center}
+.ab-b{width:min(26px,40%);border-radius:5px 5px 2px 2px;min-height:2px;display:flex;align-items:flex-start;justify-content:center;font-size:11px;font-weight:700;color:var(--fg);cursor:pointer;border:0;padding:0}
+.ab-b span{transform:translateY(-16px)}
+.ab-b:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.ab-of{background:var(--line2)}.ab-mo{background:var(--accent)}
+.ab-lbl{font-size:12px}
+.ev-seg{border:0;padding:0;cursor:pointer;min-width:3px}
+.ev-seg:focus-visible{outline:2px solid var(--fg);outline-offset:1px}
+.ev-sv{background:var(--warn)}.ev-sa{background:color-mix(in srgb,var(--fg) 32%,transparent)}.ev-na{background:var(--line2)}.ev-se{background:var(--soft2);box-shadow:inset 0 0 0 1px var(--line2)}
+.ev-ok{background:var(--ok)}.ev-sc{background:color-mix(in srgb,var(--warn) 55%,transparent)}
 /* ---------- modal de alta de activo ---------- */
 .dlg-fondo{position:fixed;inset:0;background:rgba(30,18,32,.45);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}
 .dlg-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(560px,96vw);max-height:90vh;overflow:auto;padding:20px 22px}
@@ -378,6 +413,7 @@ body.sinsesion .main{overflow-x:clip;padding:0;min-height:100vh;display:grid;pla
     <nav class="nav" aria-label="Principal">
       <a href="#panel" id="nav-panel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Panel</a>
       <a href="#reporte" id="nav-rep"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6"/><path d="M8 17v-3M12 17v-6M16 17v-2"/></svg>Resumen semanal</a>
+      <a href="#hallazgos" id="nav-hall"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>Cola</a>
       <a href="#bandeja" id="nav-band"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.5 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.5A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.5Z"/></svg>Bandeja</a>
       <a href="#transiciones" id="nav-tran"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>Transiciones</a>
       <a href="#configuracion" id="nav-conf"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Configuración</a>
@@ -531,6 +567,24 @@ MOCK["transiciones"]={total:10,comparables:10,no_comparable:0,escalaciones:1,red
     {id:"t8",cve:"CVE-2026-23118",activo_codigo:"vault-secrets",activo:"Vault de secretos",estado:"confirmado",en_kev:false,oficial:3,motor:3},
     {id:"t9",cve:"CVE-2026-22044",activo_codigo:"elasticsearch-logs",activo:"Elasticsearch de logs",estado:"pendiente_aprobacion_dueno",en_kev:false,oficial:3,motor:3},
     {id:"t10",cve:"CVE-2026-21007",activo_codigo:"minio-backups",activo:"MinIO de respaldos",estado:"pendiente_aprobacion_dueno",en_kev:false,oficial:4,motor:3}]};
+MOCK["catalogo"]=(function(){
+  /* Mismos 10 casos FICTICIOS de la matriz de ejemplo (distribución documentada 3/2/4/1 -> 3/0/7/0); no son datos reales. */
+  var hoy=Date.now(),dias=[2,5,9,1,12,20,3,7,15,30],EV={kev:"sin_verificar",exposicion:"sin_verificar",inventario:"sin_verificar",despliegue:"sin_verificar",nvd_cvss:"sin_verificar",impacto:"sin_verificar",aplicabilidad:"sin_confirmar"};
+  var items=MOCK["transiciones"].items.map(function(t,i){
+    var cambio=t.motor<t.oficial?"sube":t.motor>t.oficial?"baja":"igual";
+    return {id:t.id,cve:t.cve,activo_codigo:t.activo_codigo,activo:t.activo,criticidad:[5,5,5,4,4,3,4,5,3,3][i],ambiente:"produccion",
+      expuesto_internet:i<2,estado:t.estado,prioridad_oficial:t.oficial,puntaje_riesgo:90-i*7,en_kev:t.en_kev,epss:[0.71,0.42,0.63,0.08,0.12,0.03,0.05,0.02,0.01,0.04][i],
+      cvss:[9.8,8.6,9.1,7.5,7.2,6.5,6.1,5.9,5.3,4.8][i],fecha_limite:null,detectado_en:new Date(hoy-dias[i]*864e5).toISOString(),no_aplica:false,
+      dominio_negocio:["Movilidad","Movilidad","Operación","Pagos","Identidad","Operación","Operación","Identidad","Operación","Operación"][i],dueno:i%3?"Carlos Ruiz":"Ana García",
+      motor:{prioridad:t.motor,base:t.motor,piso:null,tipo:"investigacion",aplicabilidad:"candidate",version:"motor de ejemplo"},
+      agente:{guard:"aceptada",guard_version:"output-guard-v2.1",recomendacion:(i===0||i===2)?"escalar":"mantener",revision_requerida:true,motivos:["aplicabilidad_dudosa","kev_no_verificado"],
+        condicion:"condicionada_a_confirmar_aplicabilidad",estado_propuesta:"pendiente_aprobacion_dueno",n_verificar:4,corrida_id:"demo0000",generado_en:new Date(hoy-36e5).toISOString(),reutilizada:false},
+      evidencia:clone(EV),cambio:cambio}});
+  return {meta:{generado_en:new Date().toISOString(),unidad:"hallazgo",total:10,tope:300,truncado:false,con_motor:10,sin_motor:0,docs_en_ventana:10,ventana_dias:7,
+    modo_motor:"sombra",agente_error:null,muestra:"10 casos ficticios con la distribución documentada (no son datos reales)",
+    corridas:[{corrida_id:"demo0000",ultimo:new Date(hoy-36e5).toISOString()}],
+    fuentes:{oficial:"RDS · v_lista_oficial (cruce determinista)",motor:"S3 · motor contextual en sombra (no oficial)",agente:"S3 · asesoría aceptada por output guard (no vinculante)"}},items:items};
+})();
 MOCK["asesoria"]={disponible:true,vigente:true,corrida_id:"demo0000",generado_en:new Date(Date.now()-36e5).toISOString(),modelo:"modelo de ejemplo",confianza:0.5,
   motor:{prioridad_final:1,prioridad_base:1,piso:1,tipo:"investigacion",aplicabilidad:"candidate",version:"(ejemplo)"},
   explicacion:"Ejemplo: el motor asigna la prioridad más alta de investigación porque la vulnerabilidad figura en KEV y el activo está expuesto. Primero hay que confirmar que la versión instalada está afectada.",
@@ -850,6 +904,110 @@ function viewTransiciones(){
   },function(e){main.innerHTML='<div class="top"><div><h1>Matriz de transición</h1></div></div><p class="empty">'+esc(e.message)+'<br><button class="btn sm" style="margin-top:10px" id="rt">Reintentar</button></p>';var rt=document.getElementById("rt");if(rt)rt.addEventListener("click",viewTransiciones)});
 }
 
+/* ---------- catálogo analítico: A (contexto e indicadores), B (antes/después), C (cola), Q (evidencia) ----------
+   Unidad: HALLAZGO (no CVE ni activo). Tres autoridades que nunca se mezclan: oficial (cruce, RDS), motor (sombra, S3)
+   y asesoría (Bedrock aceptada por guard, no vinculante). Lo que no tiene documento del motor es «sin evaluación»:
+   nunca P4, cero ni evidencia negativa. Todo texto se escapa con esc(). El panel no escribe nada. */
+var CAT_DIM=[["kev","KEV"],["exposicion","Exposición"],["inventario","Inventario"],["despliegue","Despliegue"],["nvd_cvss","NVD / CVSS"],["impacto","Impacto CIA"],["aplicabilidad","Aplicabilidad"]];
+var CAT_EV={sin_verificar:["Sin verificar","ev-sv"],sin_advertencia:["Sin advertencia del motor","ev-sa"],confirmada:["Confirmada","ev-ok"],sin_confirmar:["Sin confirmar","ev-sc"],no_aplica:["No aplica","ev-na"],desconocida:["Desconocida","ev-sa"],sin:["Sin evaluación del motor","ev-se"]};
+var CAT_AP={confirmada:"Confirmada",sin_confirmar:"Sin confirmar",no_aplica:"No aplica",desconocida:"Desconocida"};
+var CAT_REC={escalar:"Escalar",mantener:"Mantener",revisar_a_la_baja:"Revisar a la baja"};
+var CAT_CAMBIO={sube:"↑ más urgente",baja:"↓ menos urgente",igual:"= sin cambio"};
+var CAT_FILTROS=["of","mo","cambio","kev","ap","rec","rev","ev","na","act","q","orden"];
+function catParams(){var q=(location.hash.split("?")[1]||""),f={};q.split("&").forEach(function(kv){if(!kv)return;var i=kv.indexOf("="),k=decodeURIComponent(i<0?kv:kv.slice(0,i)),v=i<0?"":decodeURIComponent(kv.slice(i+1));if(CAT_FILTROS.indexOf(k)>=0&&v!=="")f[k]=v});return f}
+function catEnlace(f){var q=Object.keys(f||{}).filter(function(k){return f[k]!==""&&f[k]!=null}).map(function(k){return encodeURIComponent(k)+"="+encodeURIComponent(f[k])}).join("&");return "#hallazgos"+(q?"?"+q:"")}
+function catEvEstado(it,dim){return it.evidencia?(it.evidencia[dim]||"desconocida"):"sin"}
+function catFiltrar(items,f){
+  return items.filter(function(it){
+    var po=it.prioridad_oficial,pm=it.motor?it.motor.prioridad:null,ag=it.agente;
+    if(f.of&&(f.of==="sin"?po!=null:String(po)!==f.of))return false;
+    if(f.mo&&(f.mo==="sin"?pm!=null:String(pm)!==f.mo))return false;
+    if(f.cambio&&(f.cambio==="nc"?it.cambio!=null:it.cambio!==f.cambio))return false;
+    if(f.kev&&(f.kev==="1")!==!!it.en_kev)return false;
+    if(f.ap&&catEvEstado(it,"aplicabilidad")!==f.ap)return false;
+    if(f.rec&&(f.rec==="sin"?!!ag:f.rec==="con"?!ag:!ag||ag.recomendacion!==f.rec))return false;
+    if(f.rev==="1"&&!(ag&&ag.revision_requerida))return false;
+    if(f.ev){var x=f.ev.split(".");if(catEvEstado(it,x[0])!==x[1])return false}
+    if(f.na==="0"&&it.no_aplica)return false;
+    if(f.act&&it.activo_codigo!==f.act)return false;
+    if(f.q){var t=f.q.toLowerCase();if(String(it.cve||"").toLowerCase().indexOf(t)<0&&String(it.activo_codigo||"").toLowerCase().indexOf(t)<0&&String(it.activo||"").toLowerCase().indexOf(t)<0)return false}
+    return true});
+}
+function catUnicos(items,k){var o={};items.forEach(function(it){if(it[k]!=null)o[it[k]]=1});return Object.keys(o).length}
+function catCtx(m){
+  if(!m)return "";
+  var c=(m.corridas||[])[0];
+  return (m.muestra?'<p class="ctx-aviso"><b>Muestra de ejemplo:</b> '+esc(m.muestra)+'.</p>':'')+
+    (m.agente_error?'<p class="ctx-aviso">'+esc(m.agente_error)+'.</p>':'')+
+    (m.truncado?'<p class="ctx-aviso">Se muestran los primeros '+m.tope+' hallazgos; las cifras de esta vista no son el universo completo.</p>':'')+
+    '<p class="ctx"><span>Ámbito: <b>tenant Lyft · hallazgos abiertos</b></span>'+
+    '<span>Oficial: <b>'+esc(m.fuentes&&m.fuentes.oficial||"RDS")+'</b></span>'+
+    '<span>Motor: <span class="chip">sombra · no oficial</span> '+m.con_motor+' de '+m.total+' con evaluación (últimos '+m.ventana_dias+' días)</span>'+
+    (c?'<span>Última corrida del motor/agente: <b class="mono">'+esc(String(c.corrida_id).slice(0,8))+'</b> · '+esc(cuando(c.ultimo))+'</span>':'<span>Sin corridas del motor en la ventana</span>')+
+    '<span>Consultado: '+esc(cuando(m.generado_en))+'</span></p>';
+}
+function prioTxt(n){return n?'<span class="pill pr'+n+'">P'+n+'</span>':'<span class="pill st-off">Sin dato</span>'}
+function viewHallazgos(){
+  var tit='<div class="top"><div><h1>Cola de investigación</h1><p>Un renglón por hallazgo abierto. La prioridad oficial es la del cruce; la del motor es sombra y la asesoría no es vinculante.</p></div>'+(DEMO?'<div class="acts"><span class="chip">Datos de ejemplo</span></div>':'')+'</div>';
+  main.innerHTML=tit+'<p class="empty">Cargando…</p>';
+  api("catalogo").then(function(d){
+    var items=d.items||[],m=d.meta||{},f=catParams();
+    var activos=items.map(function(it){return it.activo_codigo}).filter(function(v,i,a){return v&&a.indexOf(v)===i}).sort();
+    function sel(k,etq,ops){return '<label>'+etq+'<select class="sel" data-f="'+k+'"><option value="">Todos</option>'+ops.map(function(o){return opt(o[0],o[1],f[k]===o[0])}).join("")+'</select></label>'}
+    var P=[["1","P1"],["2","P2"],["3","P3"],["4","P4"]];
+    var evOps=[];CAT_DIM.forEach(function(x){(x[0]==="aplicabilidad"?["sin_confirmar","confirmada","no_aplica","desconocida","sin"]:["sin_verificar","sin_advertencia","sin"]).forEach(function(e){evOps.push([x[0]+"."+e,x[1]+": "+CAT_EV[e][0].toLowerCase()])})});
+    main.innerHTML=tit+catCtx(m)+
+      '<div class="cat-f" role="group" aria-label="Filtros">'+
+        '<label>Buscar<input id="cat-q" type="search" placeholder="CVE o activo" value="'+esc(f.q||"")+'"></label>'+
+        sel("of","Oficial (cruce)",P.concat([["sin","Sin dato"]]))+
+        sel("mo","Motor (sombra)",P.concat([["sin","Sin evaluación"]]))+
+        sel("cambio","Cambio",[["sube","Más urgente"],["baja","Menos urgente"],["igual","Sin cambio"],["nc","No comparable"]])+
+        sel("kev","KEV (catálogo CISA)",[["1","Sí"],["0","No"]])+
+        sel("rec","Asesoría",[["con","Con asesoría"],["escalar","Escalar"],["mantener","Mantener"],["revisar_a_la_baja","Revisar a la baja"],["sin","Sin asesoría"]])+
+        sel("rev","Revisión humana",[["1","Requerida"]])+
+        sel("ev","Evidencia",evOps)+
+        sel("act","Activo",activos.map(function(a){return [a,a]}))+
+        sel("na","«No aplica»",[["0","Excluir"]])+
+        sel("orden","Orden",[["mo","Motor (sombra), rotulado"]])+
+        (Object.keys(f).length?'<a class="btn sm" href="#hallazgos">Quitar filtros</a>':'')+
+      '</div><div id="cat-cuerpo"></div>';
+    function pintar(){
+      var lista=catFiltrar(items,f);
+      if(f.orden==="mo")lista=lista.slice().sort(function(a,b){var x=a.motor&&a.motor.prioridad||9,y=b.motor&&b.motor.prioridad||9;return x-y});
+      var cuerpo=$("#cat-cuerpo");if(!cuerpo)return;
+      var cnt='<p class="cat-cnt"><b>'+lista.length+'</b> hallazgo'+(lista.length===1?'':'s')+' de '+items.length+' abiertos · '+catUnicos(lista,"cve")+' CVE únicas · '+catUnicos(lista,"activo_codigo")+' activos'+(f.orden==="mo"?' · <b>ordenado por motor en sombra</b>':' · orden: prioridad oficial')+'</p>';
+      if(!lista.length){cuerpo.innerHTML=cnt+'<p class="empty">Ningún hallazgo cumple estos filtros.</p>';return}
+      cuerpo.innerHTML=cnt+'<div class="usrs-tbl"><table class="cat-t"><thead><tr><th>CVE</th><th>Activo</th><th>Oficial</th><th>Motor <span class="cat-sub">sombra</span></th><th>Cambio</th><th>KEV</th><th class="num">EPSS</th><th class="num">CVSS</th><th>Aplicabilidad</th><th>Asesoría <span class="cat-sub">guard</span></th><th>Revisión</th><th>Dueño</th><th class="num">Antigüedad</th><th>Estado</th></tr></thead><tbody>'+
+        lista.map(function(it,i){
+          var ag=it.agente,mo=it.motor,ap=catEvEstado(it,"aplicabilidad"),dd=it.detectado_en?Math.max(0,Math.floor((Date.now()-new Date(it.detectado_en))/864e5)):null;
+          return '<tr class="tran-row" data-i="'+i+'" tabindex="0" role="button" title="Abrir asesoría y 4 etapas">'+
+            '<td class="mono" style="font-size:12.5px">'+esc(it.cve)+'</td>'+
+            '<td class="wrap">'+esc(it.activo||it.activo_codigo||"—")+'<span class="cat-sub">'+esc([it.activo_codigo,it.ambiente,it.criticidad?"criticidad "+it.criticidad:""].filter(Boolean).join(" · "))+(it.expuesto_internet?' · Internet (inventario)':'')+'</span></td>'+
+            '<td>'+prioTxt(it.prioridad_oficial)+(it.no_aplica?' <span class="chip">no aplica</span>':'')+'</td>'+
+            '<td>'+(mo?prioTxt(mo.prioridad)+(mo.tipo?'<span class="cat-sub">'+esc(mo.tipo)+'</span>':''):'<span class="cat-sub">sin evaluación</span>')+'</td>'+
+            '<td>'+(it.cambio?'<span class="cat-cambio '+it.cambio+'">'+CAT_CAMBIO[it.cambio]+'</span>':'<span class="cat-sub">no comparable</span>')+'</td>'+
+            '<td>'+(it.en_kev?'<span class="chip">KEV</span>':'<span class="cat-sub">no</span>')+'</td>'+
+            '<td class="num">'+(it.epss==null?"—":(Number(it.epss)*100).toFixed(1).replace(".",",")+" %")+'</td>'+
+            '<td class="num">'+(it.cvss==null?"—":Number(it.cvss).toFixed(1).replace(".",","))+'</td>'+
+            '<td>'+(ap==="sin"?'<span class="cat-sub">sin evaluación</span>':esc(CAT_AP[ap]||ap))+'</td>'+
+            '<td>'+(ag?esc(CAT_REC[ag.recomendacion]||"—")+'<span class="cat-sub">'+(ag.condicion?'condicionada':'aceptada')+'</span>':'<span class="cat-sub">sin asesoría</span>')+'</td>'+
+            '<td>'+(ag&&ag.revision_requerida?'<span class="pill st-warn">Requerida</span>':'<span class="cat-sub">—</span>')+'</td>'+
+            '<td>'+(it.dueno?esc(it.dueno):'<span class="cat-sub">sin asignar</span>')+'</td>'+
+            '<td class="num">'+(dd==null?"—":dd+" d")+'</td>'+
+            '<td>'+estPill(it.estado)+'</td></tr>'}).join("")+
+        '</tbody></table></div><p style="font-size:12px;color:var(--muted);margin-top:6px">EPSS es la probabilidad de explotación en 30 días a nivel CVE (FIRST), no la probabilidad de compromiso del activo. La decisión del dueño (etapa 4) aún no tiene flujo de aprobación: se muestra como pendiente en la asesoría.</p>';
+      cuerpo.querySelectorAll(".tran-row").forEach(function(row){var it=lista[+row.dataset.i];
+        function abrir(){abrirAsesoria({id:it.id,cve:it.cve,activo_codigo:it.activo_codigo,prioridad_final:it.prioridad_oficial,estado:it.estado},row)}
+        row.addEventListener("click",abrir);row.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();abrir()}});
+      });
+    }
+    function aplicar(){history.replaceState(null,"",catEnlace(f));pintar()}
+    main.querySelectorAll("[data-f]").forEach(function(c){c.addEventListener("change",function(){if(c.value)f[c.dataset.f]=c.value;else delete f[c.dataset.f];aplicar()})});
+    var q=$("#cat-q"),tq=null;if(q)q.addEventListener("input",function(){clearTimeout(tq);tq=setTimeout(function(){if(q.value.trim())f.q=q.value.trim();else delete f.q;aplicar()},200)});
+    pintar();
+  },function(e){main.innerHTML=tit+'<p class="empty">'+esc(e.message)+'<br><button class="btn sm" style="margin-top:10px" id="rc">Reintentar</button></p>';var rc=document.getElementById("rc");if(rc)rc.addEventListener("click",viewHallazgos)});
+}
+
 /* ---------- alta de activos desde el panel (solo admin) ---------- */
 var TIPO_ACT={servicio:"Servicio",base_datos:"Base de datos",servidor:"Servidor",contenedor:"Contenedor",funcion_serverless:"Función serverless",aplicacion_movil:"App móvil",red:"Red",saas:"SaaS",otro:"Otro"};
 var CAPA_ACT={presentacion:"Presentación",aplicacion:"Aplicación",datos:"Datos",infraestructura:"Infraestructura",red:"Red"};
@@ -913,8 +1071,9 @@ var FEED_META={
   osv:{nombre:"GitHub Advisories (OSV)",desc:"Avisos revisados de paquetes de código abierto"}
 };
 var WIDGETS={
-  k_crit:{t:"Críticas abiertas",src:"hallazgos · prioridad",spans:[2,3,4],span:2,kpi:1,need:["resumen"]},
-  k_kev:{t:"En KEV y en tus activos",src:"hallazgos · kev",spans:[2,3,4],span:2,kpi:1,need:["resumen"]},
+  a_ctx:{t:"Centro de operaciones: qué hay y qué investigar",src:"RDS oficial ⨝ motor sombra ⨝ asesoría · por hallazgo",spans:[12],span:12,need:["catalogo"]},
+  k_crit:{t:"Críticas abiertas",src:"hallazgos · prioridad",spans:[2,3,4],span:2,kpi:1,need:["resumen"],go:{of:"1",na:"0"}},
+  k_kev:{t:"En KEV y en tus activos",src:"hallazgos · kev",spans:[2,3,4],span:2,kpi:1,need:["resumen"],go:{kev:"1",na:"0"}},
   k_epss:{t:"EPSS 0,5 o más",src:"vulnerabilidad_epss",spans:[2,3,4],span:2,kpi:1,need:["resumen"]},
   k_exp:{t:"Activos expuestos",src:"activos · exposición",spans:[2,3,4],span:2,kpi:1,need:["resumen"]},
   k_sin:{t:"Sin registrar",src:"recursos_descubiertos",spans:[2,3,4],span:2,kpi:1,need:["resumen"]},
@@ -922,6 +1081,8 @@ var WIDGETS={
   top:{t:"Hallazgos abiertos por prioridad",src:"hallazgos ⨝ activos ⨝ vulnerabilidades",spans:[8,12],span:8,need:["hallazgos"]},
   tendencia:{t:"Tendencia de hallazgos",src:"metricas_diarias",spans:[6,8,12],span:8,need:["tendencia"]},
   prioridad:{t:"Distribución actual",src:"hallazgos · prioridad",spans:[4,6,12],span:4,need:["resumen"]},
+  b_dist:{t:"Prioridad oficial vs. motor (sombra)",src:"RDS oficial · S3 motor sombra",spans:[6,8,12],span:6,need:["catalogo"]},
+  q_evid:{t:"Evidencia que recibió el motor",src:"S3 motor · advertencias por dimensión",spans:[6,8,12],span:6,need:["catalogo"]},
   feeds:{t:"Estado de las fuentes",src:"configuración · flujo",spans:[4,6,12],span:4,need:["sistema/configuracion","sistema/ejecuciones"]},
   sinreg:{t:"Recursos sin registrar",src:"recursos_descubiertos",spans:[4,6,12],span:6,need:["recursos"]},
   corridas:{t:"Últimas ejecuciones del flujo",src:"Step Functions",spans:[4,6,12],span:6,need:["sistema/ejecuciones"]},
@@ -1021,7 +1182,56 @@ function kpi(b,k,key,fmt,opts){
   var serie=(r.serie_corta||[]).map(function(p){return p[key]});
   b.innerHTML='<div class="kval">'+(fmt?fmt(val,r.hoy):val)+'</div><div class="kfoot"><span class="delta '+cls+'">'+ic+txt+'</span>'+spark(serie)+'</div>';
 }
+function catK(n,l,d,f){var h='<span class="n">'+n+'</span><span class="l">'+l+'</span>'+(d?'<span class="d">'+d+'</span>':'');return f?'<a class="cat-k" href="'+catEnlace(f)+'">'+h+'</a>':'<div class="cat-k">'+h+'</div>'}
 var R={
+  a_ctx:function(b){
+    var d=dato("catalogo");if(!d)return falla(b,"catalogo");
+    var it=d.items||[],m=d.meta||{},T=it.length;
+    if(!T)return vacio(b,"No hay hallazgos abiertos.");
+    function n(fn){return it.filter(fn).length}
+    var p1o=n(function(x){return x.prioridad_oficial===1}),p1m=n(function(x){return x.motor&&x.motor.prioridad===1});
+    var sube=n(function(x){return x.cambio==="sube"}),baja=n(function(x){return x.cambio==="baja"}),igual=n(function(x){return x.cambio==="igual"}),nc=n(function(x){return x.cambio==null});
+    var ase=n(function(x){return !!x.agente}),cond=n(function(x){return x.agente&&x.agente.condicion}),rev=n(function(x){return x.agente&&x.agente.revision_requerida});
+    var apl=n(function(x){return catEvEstado(x,"aplicabilidad")==="sin_confirmar"});
+    b.innerHTML=catCtx(m)+'<div class="cat-ks">'+
+      catK(T,"Hallazgos abiertos",catUnicos(it,"cve")+" CVE únicas · "+catUnicos(it,"activo_codigo")+" activos",{})+
+      catK(p1o,"P1 oficial (cruce)","de "+T+" hallazgos",{of:"1"})+
+      catK(p1m,"P1 motor (sombra)","de "+m.con_motor+" con evaluación del motor",{mo:"1"})+
+      catK(sube,"↑ Más urgentes en el motor","que en la clasificación oficial",{cambio:"sube"})+
+      catK(baja,"↓ Menos urgentes en el motor",igual+" sin cambio · "+nc+" no comparables",{cambio:"baja"})+
+      catK(apl,"Aplicabilidad sin confirmar","de "+m.con_motor+" evaluados por el motor",{ap:"sin_confirmar"})+
+      catK(ase,"Asesorías aceptadas por el guard",cond+" condicionadas · no vinculantes",{rec:"con"})+
+      catK(rev,"Requieren revisión humana","según la asesoría",{rev:"1"})+
+      catK("—","Aprobaciones del dueño","sin flujo de aprobación implementado: 0 acreditadas",null)+
+      '</div><p style="font-size:12px;color:var(--muted);margin:10px 0 0">Cada tarjeta abre en la cola los hallazgos exactos que cuenta. Un cambio de clasificación no es una remediación.</p>';
+  },
+  b_dist:function(b){
+    var d=dato("catalogo");if(!d)return falla(b,"catalogo");
+    var it=d.items||[],T=it.length;if(!T)return vacio(b,"No hay hallazgos abiertos.");
+    function cuenta(fn){var c={1:0,2:0,3:0,4:0,sin:0};it.forEach(function(x){var v=fn(x);c[v>=1&&v<=4?v:"sin"]++});return c}
+    var co=cuenta(function(x){return x.prioridad_oficial}),cm=cuenta(function(x){return x.motor&&x.motor.prioridad});
+    var mx=Math.max(1,Math.max.apply(0,[1,2,3,4,"sin"].map(function(k){return Math.max(co[k],cm[k])})));
+    function barra(cls,v,etq,f){return '<button class="ab-b '+cls+'" style="height:'+Math.max(2,Math.round(v/mx*100))+'%" data-go="'+esc(catEnlace(f))+'" aria-label="'+esc(etq+": "+v)+'" data-tip="<b>'+esc(etq)+'</b>'+v+' de '+T+' hallazgos"><span>'+v+'</span></button>'}
+    b.innerHTML='<div class="legend"><span><i style="background:var(--line2)"></i>Oficial (cruce)</span><span><i style="background:var(--accent)"></i>Motor (sombra, no oficial)</span></div>'+
+      '<div class="ab" role="group" aria-label="Distribución por prioridad: oficial y motor">'+[1,2,3,4,"sin"].map(function(k){
+        var lbl=k==="sin"?"Sin dato":"P"+k;
+        return '<div class="ab-g"><div class="ab-bars">'+barra("ab-of",co[k],"Oficial "+lbl,{of:k==="sin"?"sin":String(k)})+barra("ab-mo",cm[k],"Motor "+lbl,{mo:k==="sin"?"sin":String(k)})+'</div><span class="ab-lbl">'+(k==="sin"?lbl:prioTxt(k))+'</span></div>'}).join("")+'</div>'+
+      '<p style="font-size:12px;color:var(--muted);margin:4px 0 0">Denominador: '+T+' hallazgos abiertos. Oficial con prioridad: '+(T-co.sin)+'. Motor con evaluación: '+(T-cm.sin)+'. «Sin dato» se muestra aparte (no es P4). Menos P1/P2 en el motor no significa que se haya parcheado nada.</p>';
+    b.querySelectorAll("[data-go]").forEach(function(x){x.addEventListener("click",function(){location.hash=x.dataset.go})});
+  },
+  q_evid:function(b){
+    var d=dato("catalogo");if(!d)return falla(b,"catalogo");
+    var it=d.items||[],T=it.length;if(!T)return vacio(b,"No hay hallazgos abiertos.");
+    var orden=["sin_verificar","sin_confirmar","desconocida","sin_advertencia","confirmada","no_aplica","sin"];
+    var usados={};
+    var filas=CAT_DIM.map(function(x){var c={};it.forEach(function(h){var e=catEvEstado(h,x[0]);c[e]=(c[e]||0)+1;usados[e]=1});
+      var segs=orden.filter(function(e){return c[e]}).map(function(e){return '<button class="ev-seg '+CAT_EV[e][1]+'" style="flex:'+c[e]+'" data-go="'+esc(catEnlace({ev:x[0]+"."+e}))+'" aria-label="'+esc(x[1]+": "+CAT_EV[e][0]+" "+c[e])+'" data-tip="<b>'+esc(x[1])+' · '+esc(CAT_EV[e][0])+'</b>'+c[e]+' de '+T+' hallazgos"></button>'}).join("");
+      var pend=(c.sin_verificar||0)+(c.sin_confirmar||0);
+      return '<div class="hbar"><span>'+esc(x[1])+'</span><div class="track">'+segs+'</div><span class="v">'+pend+'/'+T+'</span></div>'}).join("");
+    b.innerHTML='<div class="legend">'+orden.filter(function(e){return usados[e]}).map(function(e){return '<span><i class="'+CAT_EV[e][1]+'"></i>'+CAT_EV[e][0]+'</span>'}).join("")+'</div>'+filas+
+      '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">Cifra a la derecha: pendientes de verificar o confirmar, sobre '+T+' hallazgos. «Sin advertencia» significa que el motor no reportó falta, no que la evidencia esté verificada. No es un índice de confianza: cada dimensión se lee por separado.</p>';
+    b.querySelectorAll("[data-go]").forEach(function(x){x.addEventListener("click",function(){location.hash=x.dataset.go})});
+  },
   k_crit:function(b){kpi(b,0,"criticas")},
   k_kev:function(b){kpi(b,0,"kev")},
   k_epss:function(b){kpi(b,0,"epss_alto")},
@@ -1149,7 +1359,9 @@ function viewPanel(forzar){
   cargar().then(function(){
     if(corrida!==corridaN||!$("#grid"))return;
     ro.disconnect();
-    grid.querySelectorAll(".w").forEach(function(el){var b=el.querySelector(".wbody");b._redraw=null;b.innerHTML="";R[el.dataset.id](b)});
+    grid.querySelectorAll(".w").forEach(function(el){var b=el.querySelector(".wbody");b._redraw=null;b.innerHTML="";R[el.dataset.id](b);
+      var go=WIDGETS[el.dataset.id].go;
+      if(go&&!editando&&dato("resumen")){var a=document.createElement("a");a.className="btn sm";a.href=catEnlace(go);a.textContent="Ver hallazgos";a.style.marginTop="8px";b.appendChild(a)}});
     var e=dato("sistema/ejecuciones"),sub=$("#sub");
     if(sub)sub.textContent="Hallazgos que cruzan las fuentes con el inventario de Lyft."+(e&&e.items&&e.items[0]?" Último flujo: "+hace(e.items[0].inicio)+".":"");
   });
@@ -3667,18 +3879,20 @@ function entrar(){document.body.classList.remove("sinsesion");location.hash="#pa
 /* ---------- rutas ---------- */
 function route(){
   hideTip();ro.disconnect();
-  var h=location.hash.replace("#","")||"panel";
+  var h=(location.hash.replace("#","")||"panel").split("?")[0];
   if(!CFG&&!DEMO){document.body.classList.remove("sinsesion");
     main.innerHTML='<div class="top"><div><h1>Sin configuración</h1><p>No se encontró <code>config.js</code> con <code>window.LTI_CONFIG</code>. Para usar datos de ejemplo añade <code>?demo</code> a la URL.</p></div></div>';return}
   $("#nav-panel").removeAttribute("aria-current");$("#nav-conf").removeAttribute("aria-current");$("#nav-rep").removeAttribute("aria-current");
   var nb=$("#nav-band");if(nb)nb.removeAttribute("aria-current");
   var nt=$("#nav-tran");if(nt)nt.removeAttribute("aria-current");
+  var nh=$("#nav-hall");if(nh)nh.removeAttribute("aria-current");
   var nu=$("#nav-usr");if(nu)nu.removeAttribute("aria-current");
   if(!DEMO&&(!AUTH||!AUTH.id)){pintaUsuario();return viewLogin()}
   document.body.classList.remove("sinsesion");pintaUsuario();
   var nu2=$("#nav-usr");if(nu2)nu2.style.display=esAdmin()?"":"none";
   if(h==="reporte"){$("#nav-rep").setAttribute("aria-current","page");editando=false;viewReporte()}
   else if(h==="bandeja"){if(nb)nb.setAttribute("aria-current","page");editando=false;viewBandeja()}
+  else if(h==="hallazgos"){if(nh)nh.setAttribute("aria-current","page");editando=false;viewHallazgos()}
   else if(h==="transiciones"){if(nt)nt.setAttribute("aria-current","page");editando=false;viewTransiciones()}
   else if(h==="configuracion"){$("#nav-conf").setAttribute("aria-current","page");editando=false;viewConfig()}
   else if(h==="usuarios"){if(nu2)nu2.setAttribute("aria-current","page");editando=false;viewUsuarios()}
