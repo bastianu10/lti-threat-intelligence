@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- F-4: CSP estricta. Si cambias el script en linea, recalcula su sha256 (scripts/csp_hash.py). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ii+07TxraeiJ+VqoJMRIDkQU4igbTZT7G9Kd8gMzfA8='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://cognito-idp.us-east-2.amazonaws.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Pcv+UrbmnW9d4GtuOvDPjNqWP8CBh5zhNAfvh9znjBw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://cognito-idp.us-east-2.amazonaws.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lyft Threat Intelligence</title>
 <meta name="color-scheme" content="light dark">
@@ -327,7 +327,13 @@ a.cat-k:hover,a.cat-k:focus-visible{outline:2px solid var(--p2);outline-offset:-
 .ev-seg{border:0;padding:0;cursor:pointer;min-width:3px}
 .ev-seg:focus-visible{outline:2px solid var(--fg);outline-offset:1px}
 .ev-sv{background:var(--warn)}.ev-sa{background:color-mix(in srgb,var(--fg) 32%,transparent)}.ev-na{background:var(--line2)}.ev-se{background:var(--soft2);box-shadow:inset 0 0 0 1px var(--line2)}
-.ev-ok{background:var(--ok)}.ev-sc{background:color-mix(in srgb,var(--warn) 55%,transparent)}
+.ev-ok{background:var(--ok)}
+.trat-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.trat-col{background:var(--soft);border-radius:12px;padding:10px;min-width:0}
+.trat-col h3{font-size:12.5px;margin:0 0 8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.trat-card{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px;color:inherit;text-decoration:none;font-size:12.5px}
+.trat-card:hover,.trat-card:focus-visible{outline:2px solid var(--p2);outline-offset:-2px}
+.trat-card .cat-sub{flex-basis:100%}.ev-sc{background:color-mix(in srgb,var(--warn) 55%,transparent)}
 /* ---------- modal de alta de activo ---------- */
 .dlg-fondo{position:fixed;inset:0;background:rgba(30,18,32,.45);z-index:80;display:flex;align-items:center;justify-content:center;padding:16px}
 .dlg-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;width:min(560px,96vw);max-height:90vh;overflow:auto;padding:20px 22px}
@@ -414,6 +420,7 @@ a.cat-k:hover,a.cat-k:focus-visible{outline:2px solid var(--p2);outline-offset:-
       <a href="#panel" id="nav-panel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Panel</a>
       <a href="#reporte" id="nav-rep"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6"/><path d="M8 17v-3M12 17v-6M16 17v-2"/></svg>Resumen semanal</a>
       <a href="#hallazgos" id="nav-hall"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>Cola</a>
+      <a href="#tratamiento" id="nav-trat"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="6" rx="1.5"/></svg>Tratamiento</a>
       <a href="#bandeja" id="nav-band"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.5 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.5A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.5Z"/></svg>Bandeja</a>
       <a href="#transiciones" id="nav-tran"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>Transiciones</a>
       <a href="#configuracion" id="nav-conf"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>Configuración</a>
@@ -579,7 +586,14 @@ MOCK["catalogo"]=(function(){
       motor:{prioridad:t.motor,base:t.motor,piso:null,tipo:"investigacion",aplicabilidad:"candidate",version:"motor de ejemplo"},
       agente:{guard:"aceptada",guard_version:"output-guard-v2.1",recomendacion:(i===0||i===2)?"escalar":"mantener",revision_requerida:true,motivos:["aplicabilidad_dudosa","kev_no_verificado"],
         condicion:"condicionada_a_confirmar_aplicabilidad",estado_propuesta:"pendiente_aprobacion_dueno",n_verificar:4,corrida_id:"demo0000",generado_en:new Date(hoy-36e5).toISOString(),reutilizada:false},
+      vendor:["Envoy","F5","CNCF","PostgreSQL","Redis","Grafana","Apache","HashiCorp","Elastic","MinIO"][i],
+      producto:["envoy","nginx","kubernetes","postgresql","redis","grafana","kafka","vault","elasticsearch","minio"][i],
+      version:["1.30.2","1.25.3","1.29.4","15.4","7.2.1","10.2.0","3.6.1","1.15.2","8.11.0","2024-01"][i],
       evidencia:clone(EV),cambio:cambio}});
+  items.forEach(function(it){it.agente.valoracion={estado:"condicionada",p:null,i:null,condicion:"condicionada_a_confirmar_aplicabilidad"};
+    it.agente.acciones={plan:{verificacion:2,contencion:1},controles:{preventivo:1,detectivo:1}}});
+  /* dos hallazgos más del mismo componente que el primero, para que la agrupación por componente (P) tenga un ejemplo */
+  items[1].vendor="Envoy";items[1].producto="envoy";items[1].version="1.30.2";
   return {meta:{generado_en:new Date().toISOString(),unidad:"hallazgo",total:10,tope:300,truncado:false,con_motor:10,sin_motor:0,docs_en_ventana:10,ventana_dias:7,
     modo_motor:"sombra",agente_error:null,muestra:"10 casos ficticios con la distribución documentada (no son datos reales)",
     corridas:[{corrida_id:"demo0000",ultimo:new Date(hoy-36e5).toISOString()}],
@@ -595,7 +609,15 @@ MOCK["asesoria"]={disponible:true,vigente:true,corrida_id:"demo0000",generado_en
   datos_a_verificar:[{ruta_campo:"componente.version",motivo:"Ejemplo: confirmar la versión exacta."}],observaciones:[],
   propuesta_dueno:{probabilidad:3,impacto:3,condicion:"condicionada_a_confirmar_aplicabilidad",estado:"pendiente_aprobacion_dueno"},
   revision:{requerida:true,prioridad:"alta",motivos:["aplicabilidad_dudosa","requiere_validacion_dueno"]},
+  motor_reglas:{razones:[{codigo:"APLICABILIDAD",explicacion:"Ejemplo: estado de aplicabilidad candidate."},{codigo:"VERIFICACION_PREVIA",explicacion:"Ejemplo: no se calcula riesgo confirmado sin demostrar aplicabilidad."},{codigo:"PISO_CRUCE_CONSIDERADO",explicacion:"Ejemplo: piso del cruce P1; final P1."}],
+    advertencias:["KEV_NO_VERIFICADO","EXPOSICION_SIN_EVIDENCIA","INVENTARIO_NO_VIGENTE"],origen_piso:"kev",piso_efectivo:1,escala:"ordinal_1_9"},
   contexto_negocio:{version:"ejemplo",aprobado:false}};
+MOCK["sistema/salud"]=(function(){var ahora=Date.now();return {nota:"SUCCEEDED solo indica que la máquina terminó; 'integración' revisa motor, agente y avisos.",
+  items:[0,1,2,3,4,5].map(function(i){var ini=ahora-(i*3+1)*36e5,res=i===2,par=i===4;
+    return {nombre:"ejemplo-"+i,estado:"SUCCEEDED",inicio:new Date(ini).toISOString(),fin:new Date(ini+9*6e4).toISOString(),tipo:res?"resumen":"fuentes",
+      integracion:par?"parcial":"completa",motivos:par?["1 caso(s) sin asesoria valida"]:[],
+      motor:res?null:{evaluados:10,errores:0,estado:"ok"},agente:res?null:{casos:10,omitidos:0,disponible:true,por_estado:par?{asesorado:9,sin_asesoria:1}:{reutilizado:10}},
+      avisos:{mensajes:res?1:0,enviadas:res?1:null,fallidas:res?0:null}}})}})();
 
 /* ---------- sesion (Cognito) ---------- */
 var AUTH=DEMO?{id:"demo",grupos:["admin"],correo:"demo@lyft.example",exp:9e12}:lsGet(AUTH_KEY);
@@ -697,6 +719,13 @@ function aseHtml(a,fila){
     'Si el dueño aprobara una valoración P = 2 e I = 3, el motor recalcularía <b>P2</b> (riesgo residual 6/9). La prioridad la calcula siempre el motor, nunca el agente.</p></details>'+
     '</section>';
   h+=aseSec("Por qué tiene esta prioridad",a.explicacion?'<p>'+esc(a.explicacion)+'</p>':'');
+  /* F: reglas que el motor activó (causantes) y factores que reportó sin verificar; nada inferido por el panel. */
+  var mr=a.motor_reglas||{};
+  h+=aseSec("Reglas y factores del motor",((mr.razones||[]).length||(mr.advertencias||[]).length)?
+    ((mr.razones||[]).length?'<p class="ase-m">Reglas que el motor aplicó (determinista'+(m.version?' · '+esc(m.version):'')+'):</p>'+aseLista(mr.razones,function(x){return '<li><span class="mono">'+esc(x.codigo)+'</span>'+(x.explicacion?': '+esc(x.explicacion):'')+'</li>'}):'')+
+    (mr.piso_efectivo?'<p>Piso efectivo <b>P'+esc(mr.piso_efectivo)+'</b>'+(mr.origen_piso?' (origen: '+esc(mr.origen_piso)+')':'')+'.</p>':'')+
+    ((mr.advertencias||[]).length?'<p class="ase-m">Factores que el motor recibió sin verificar (no son causas de la prioridad):</p><p>'+mr.advertencias.map(function(x){return '<span class="chip mono">'+esc(x)+'</span>'}).join(" ")+'</p>':''):
+    '<p class="ase-m">El documento no trae el detalle de reglas del motor.</p>');
   h+=aseSec("Recomendación de urgencia",'<p><b>'+esc(ASE_REC[r.efectiva]||r.efectiva||"—")+'</b>'+
     (r.propuesta&&r.propuesta!==r.efectiva?' <span class="chip">el modelo propuso: '+esc(ASE_REC[r.propuesta]||r.propuesta)+'</span>':'')+'</p>'+
     (r.justificacion?'<p class="ase-m">'+esc(r.justificacion)+'</p>':''));
@@ -711,6 +740,10 @@ function aseHtml(a,fila){
   h+=aseSec("Propuesta para el dueño",'<p>Probabilidad <b>'+esc(pd.probabilidad==null?"—":pd.probabilidad)+'</b> × impacto <b>'+esc(pd.impacto==null?"—":pd.impacto)+'</b> (escala de 1 a 3)</p>'+
     '<p class="ase-m">'+esc(pd.estado==="pendiente_aprobacion_dueno"?"Pendiente de aprobación del dueño":(pd.estado||""))+
     (pd.condicion==="condicionada_a_confirmar_aplicabilidad"?". Condicionada a confirmar que la vulnerabilidad aplica.":"")+'</p>');
+  /* L: escenario hipotético. Solo lo emite un simulador determinista autorizado; el panel nunca calcula P1-P4. */
+  h+=aseSec("Escenario hipotético (simulador)",'<p><span class="pill st-off">No disponible</span></p><p class="ase-m">No hay un simulador determinista desplegado que emita escenarios. '+
+    (cond?'Además, la aplicabilidad no está confirmada, así que este caso no admite escenario numérico. ':'')+
+    'El panel no calcula prioridades: la propuesta P×I del agente se muestra arriba como propuesta, no como resultado.</p>');
   h+=aseSec("Revisión humana",(rv.requerida?'<p><span class="pill '+(rv.prioridad==="alta"?"st-bad":"st-warn")+'">Requerida · '+esc(rv.prioridad||"")+'</span></p>':'<p>No requerida</p>')+
     aseLista(rv.motivos,function(x){return '<li>'+esc(ASE_MOT[x]||x)+'</li>'}));
   h+='<footer class="ase-pie">'+(cx.aprobado?'':'<span class="chip">Modelo de negocio en borrador · '+esc(cx.version||"")+'</span>')+
@@ -913,7 +946,9 @@ var CAT_EV={sin_verificar:["Sin verificar","ev-sv"],sin_advertencia:["Sin advert
 var CAT_AP={confirmada:"Confirmada",sin_confirmar:"Sin confirmar",no_aplica:"No aplica",desconocida:"Desconocida"};
 var CAT_REC={escalar:"Escalar",mantener:"Mantener",revisar_a_la_baja:"Revisar a la baja"};
 var CAT_CAMBIO={sube:"↑ más urgente",baja:"↓ menos urgente",igual:"= sin cambio"};
-var CAT_FILTROS=["of","mo","cambio","kev","ap","rec","rev","ev","na","act","q","orden"];
+var CAT_FILTROS=["of","mo","cambio","kev","ap","rec","rev","ev","na","act","q","orden","pi","val","acc","dueno","comp","est"];
+function catComp(it){return [it.vendor,it.producto,it.version].map(function(x){return x==null?"":String(x)}).join(" · ")}
+function catVal(it){return it.agente&&it.agente.valoracion?it.agente.valoracion.estado:"sin"}
 function catParams(){var q=(location.hash.split("?")[1]||""),f={};q.split("&").forEach(function(kv){if(!kv)return;var i=kv.indexOf("="),k=decodeURIComponent(i<0?kv:kv.slice(0,i)),v=i<0?"":decodeURIComponent(kv.slice(i+1));if(CAT_FILTROS.indexOf(k)>=0&&v!=="")f[k]=v});return f}
 function catEnlace(f){var q=Object.keys(f||{}).filter(function(k){return f[k]!==""&&f[k]!=null}).map(function(k){return encodeURIComponent(k)+"="+encodeURIComponent(f[k])}).join("&");return "#hallazgos"+(q?"?"+q:"")}
 function catEvEstado(it,dim){return it.evidencia?(it.evidencia[dim]||"desconocida"):"sin"}
@@ -930,6 +965,12 @@ function catFiltrar(items,f){
     if(f.ev){var x=f.ev.split(".");if(catEvEstado(it,x[0])!==x[1])return false}
     if(f.na==="0"&&it.no_aplica)return false;
     if(f.act&&it.activo_codigo!==f.act)return false;
+    if(f.val&&catVal(it)!==f.val)return false;
+    if(f.pi){var v=ag&&ag.valoracion;if(!v||v.estado!=="valida"||(v.p+"."+v.i)!==f.pi)return false}
+    if(f.acc){var a=ag&&ag.acciones,tp=f.acc.split(".");if(!a||!(a[tp[0]]||{})[tp[1]])return false}
+    if(f.dueno&&(f.dueno==="sin"?!!it.dueno:it.dueno!==f.dueno))return false;
+    if(f.comp&&catComp(it)!==f.comp)return false;
+    if(f.est&&it.estado!==f.est)return false;
     if(f.q){var t=f.q.toLowerCase();if(String(it.cve||"").toLowerCase().indexOf(t)<0&&String(it.activo_codigo||"").toLowerCase().indexOf(t)<0&&String(it.activo||"").toLowerCase().indexOf(t)<0)return false}
     return true});
 }
@@ -970,7 +1011,8 @@ function viewHallazgos(){
         sel("na","«No aplica»",[["0","Excluir"]])+
         sel("orden","Orden",[["mo","Motor (sombra), rotulado"]])+
         (Object.keys(f).length?'<a class="btn sm" href="#hallazgos">Quitar filtros</a>':'')+
-      '</div><div id="cat-cuerpo"></div>';
+      '</div>'+(function(){var et={pi:"P×I",val:"Valoración",acc:"Acción",dueno:"Dueño",comp:"Componente",est:"Estado"},xs=Object.keys(et).filter(function(k){return f[k]});
+        return xs.length?'<p class="ctx">Filtros desde el panel: '+xs.map(function(k){return '<span class="chip">'+et[k]+': '+esc(f[k]==="sin"?"sin dato":f[k])+'</span>'}).join(" ")+'</p>':''})()+'<div id="cat-cuerpo"></div>';
     function pintar(){
       var lista=catFiltrar(items,f);
       if(f.orden==="mo")lista=lista.slice().sort(function(a,b){var x=a.motor&&a.motor.prioridad||9,y=b.motor&&b.motor.prioridad||9;return x-y});
@@ -1006,6 +1048,60 @@ function viewHallazgos(){
     var q=$("#cat-q"),tq=null;if(q)q.addEventListener("input",function(){clearTimeout(tq);tq=setTimeout(function(){if(q.value.trim())f.q=q.value.trim();else delete f.q;aplicar()},200)});
     pintar();
   },function(e){main.innerHTML=tit+'<p class="empty">'+esc(e.message)+'<br><button class="btn sm" style="margin-top:10px" id="rc">Reintentar</button></p>';var rc=document.getElementById("rc");if(rc)rc.addEventListener("click",viewHallazgos)});
+}
+
+/* ---------- tratamiento: M (flujo por estado), N (responsables), O (antigüedad y SLA), P (agrupación por componente)
+   Estados reales de hallazgos_estado/decisiones (RDS). El panel NO cambia estados: solo lee. */
+var EST_ORDEN=["pendiente_aprobacion_dueno","confirmado","en_remediacion","remediado","falso_positivo","riesgo_aceptado"];
+function diasDesde(iso){var t=new Date(iso).getTime();return isNaN(t)?null:Math.max(0,Math.floor((Date.now()-t)/864e5))}
+function diasHasta(f){if(!f)return null;var t=new Date(String(f).slice(0,10)+"T00:00:00").getTime(),h=new Date();h.setHours(0,0,0,0);return Math.round((t-h.getTime())/864e5)}
+function viewTratamiento(){
+  var tit='<div class="top"><div><h1>Tratamiento</h1><p>Flujo de estado, responsables, plazos y agrupación de trabajo. Solo lectura: el panel no cambia estados.</p></div>'+(DEMO?'<div class="acts"><span class="chip">Datos de ejemplo</span></div>':'')+'</div>';
+  main.innerHTML=tit+'<p class="empty">Cargando…</p>';
+  Promise.all([api("catalogo"),api("bandeja").catch(function(e){return {error:e.message}})]).then(function(r){
+    var d=r[0],bj=r[1],it=d.items||[],T=it.length,h="";
+    function sec(t,sub,cuerpo){return '<section class="card w" style="margin-bottom:16px"><div class="wh"><div><h2>'+t+'</h2><span class="src">'+sub+'</span></div></div><div class="wbody">'+cuerpo+'</div></section>'}
+    function ir(f){return esc(catEnlace(f))}
+    /* M: tablero por estado (reales) */
+    var pe=(bj&&bj.por_estado)||{};
+    var cols=EST_ORDEN.map(function(e){var abiertos=it.filter(function(x){return x.estado===e});
+      var n=abiertos.length||(pe[e]||0);
+      return '<div class="trat-col"><h3>'+estPill(e)+' <b>'+n+'</b></h3>'+(abiertos.length?abiertos.slice(0,6).map(function(x){return '<a class="trat-card" href="'+ir({q:x.cve,est:e})+'"><span class="mono">'+esc(x.cve)+'</span>'+prioTxt(x.prioridad_oficial)+'<span class="cat-sub">'+esc(x.activo_codigo||"")+' · '+(x.dueno?esc(x.dueno):"sin asignar")+' · '+(diasDesde(x.detectado_en)==null?"—":diasDesde(x.detectado_en)+" d")+'</span></a>'}).join("")+(abiertos.length>6?'<a class="btn sm" href="'+ir({est:e})+'">Ver '+abiertos.length+'</a>':''):'<p class="cat-sub">'+(pe[e]?'cerrados: ver bandeja':'—')+'</p>')+'</div>'}).join("");
+    h+=sec("Flujo por estado","RDS · estados_hallazgo · "+T+" abiertos",'<div class="trat-cols">'+cols+'</div><p style="font-size:12px;color:var(--muted);margin:8px 0 0">Estados reales del hallazgo. Los cambios los hace el dueño por el procedimiento autorizado (quedan en la bitácora de decisiones); el panel no ofrece botones para moverlos. La aprobación de la <b>prioridad</b> por el dueño no existe todavía como flujo.</p>');
+    /* N: responsables x carga */
+    var CATS=[["P1",function(x){return x.prioridad_oficial===1},{of:"1"}],["P2",function(x){return x.prioridad_oficial===2},{of:"2"}],["P3",function(x){return x.prioridad_oficial===3},{of:"3"}],["P4",function(x){return x.prioridad_oficial===4},{of:"4"}],
+      ["Sin prioridad",function(x){return x.prioridad_oficial==null},{of:"sin"}],["KEV",function(x){return !!x.en_kev},{kev:"1"}],["Revisión requerida",function(x){return !!(x.agente&&x.agente.revision_requerida)},{rev:"1"}],["Plazo vencido",function(x){var dd=diasHasta(x.fecha_limite);return dd!=null&&dd<0},null]];
+    var due={};it.forEach(function(x){var k=x.dueno||"";(due[k]=due[k]||[]).push(x)});
+    var nombres=Object.keys(due).sort(function(a,b){return a===""?1:b===""?-1:due[b].length-due[a].length});
+    if(!due[""])nombres.push("");
+    h+=sec("Responsables y carga pendiente","activos.dueno_id · unidad: hallazgo",'<div class="usrs-tbl"><table class="tran-t"><thead><tr><th style="text-align:left">Dueño del activo</th>'+CATS.map(function(c){return '<th>'+c[0]+'</th>'}).join("")+'<th class="tran-tot">Σ</th></tr></thead><tbody>'+
+      nombres.map(function(nm){var xs=due[nm]||[];return '<tr><th style="text-align:left;font-weight:500">'+(nm?esc(nm):'<i>Sin responsable</i>')+'</th>'+CATS.map(function(c){var n=xs.filter(c[1]).length,f=c[2]?Object.assign({dueno:nm||"sin"},c[2]):null;
+        return '<td class="tran-cel '+(n?(f?"tran-click":""):"tran-cero")+'"'+(n&&f?' data-go="'+ir(f)+'" role="button" tabindex="0"':'')+'>'+(n||'·')+'</td>'}).join("")+'<td class="tran-tot">'+xs.length+'</td></tr>'}).join("")+
+      '</tbody></table></div><p style="font-size:12px;color:var(--muted);margin:8px 0 0">Una fila por dueño del activo (un solo dueño por activo, sin doble conteo). Las columnas se solapan (un hallazgo puede ser P1 y KEV). No es un ranking de desempeño: la carga depende de cuántos activos y qué exposición tiene cada quien.</p>');
+    /* O: antigüedad y plazos */
+    var BK=[["0–7 d",0,7],["8–30 d",8,30],["31–90 d",31,90],["> 90 d",91,1e9]],SL={vencido:0,pronto:0,plazo:0,sin:0};
+    var bk=BK.map(function(b){return {b:b,c:{1:0,2:0,3:0,4:0,sin:0},n:0}});
+    it.forEach(function(x){var dd=diasDesde(x.detectado_en),p=x.prioridad_oficial;bk.forEach(function(r){if(dd!=null&&dd>=r.b[1]&&dd<=r.b[2]){r.c[p>=1&&p<=4?p:"sin"]++;r.n++}});
+      var dh=diasHasta(x.fecha_limite);if(dh==null)SL.sin++;else if(dh<0)SL.vencido++;else if(dh<=7)SL.pronto++;else SL.plazo++});
+    var mxb=Math.max(1,Math.max.apply(0,bk.map(function(r){return r.n})));
+    var trans=(bj&&bj.decisiones)||[];
+    h+=sec("Antigüedad, plazos y cuellos de botella","hallazgos.detectado_en · politicas_sla · decisiones",
+      bk.map(function(r){return '<div class="hbar"><span>'+r.b[0]+'</span><div class="track">'+[1,2,3,4,"sin"].filter(function(p){return r.c[p]}).map(function(p){return '<div data-tip="<b>'+r.b[0]+' · '+(p==="sin"?"sin prioridad":"P"+p)+'</b>'+r.c[p]+' hallazgos" style="flex:'+r.c[p]+';background:'+(p==="sin"?"var(--line2)":PRIO[p][2])+'"></div>'}).join("")+(r.n?'':'')+'<div style="flex:'+(mxb-r.n)+'"></div></div><span class="v">'+r.n+'</span></div>'}).join("")+
+      '<div class="tran-ks" style="margin-top:12px">'+catK(SL.vencido,"Plazo vencido","fecha límite SLA/KEV ya pasó",null)+catK(SL.pronto,"Vence en ≤ 7 días","",null)+catK(SL.plazo,"En plazo","",null)+catK(SL.sin,"Sin plazo","sin prioridad no tiene SLA",null)+'</div>'+
+      '<p style="font-size:12px;color:var(--muted);margin:10px 0 0">Antigüedad = días desde que se detectó (hallazgos abiertos; los cerrados no entran, así que no es un tiempo de ciclo). '+
+      (trans.length?'Tiempos entre etapas: '+trans.length+' transiciones registradas en la bitácora reciente; se requieren más para estimar tiempos por etapa con rigor.':'<b>Tiempos entre etapas: no calculables</b> — no hay transiciones de estado registradas todavía (detección → confirmación → remediación).')+'</p>');
+    /* P: agrupación por componente */
+    var cp={};it.forEach(function(x){if(!x.producto)return;var k=catComp(x);(cp[k]=cp[k]||[]).push(x)});
+    var camp=Object.keys(cp).map(function(k){var xs=cp[k];return {k:k,xs:xs,cves:xs.map(function(x){return x.cve}).filter(function(v,i,a){return a.indexOf(v)===i}),act:xs.map(function(x){return x.activo_codigo}).filter(function(v,i,a){return a.indexOf(v)===i}),
+      p:Math.min.apply(0,xs.map(function(x){return x.prioridad_oficial||9})),kev:xs.some(function(x){return x.en_kev})}}).filter(function(c){return c.xs.length>1}).sort(function(a,b){return a.p-b.p||b.xs.length-a.xs.length});
+    h+=sec("Agrupación por componente (campañas candidatas)","componentes · producto y versión exactos",
+      camp.length?'<div class="cat-ks">'+camp.map(function(c){return '<a class="cat-k" href="'+ir({comp:c.k})+'"><span class="l mono">'+esc(c.k)+'</span><span class="n">'+c.xs.length+'</span><span class="d">hallazgos · '+c.cves.length+' CVE · '+c.act.length+' activo'+(c.act.length===1?'':'s')+(c.kev?' · KEV':'')+'</span><span class="d">'+(c.p<9?prioTxt(c.p)+' más urgente (oficial)':'sin prioridad')+'</span></a>'}).join("")+'</div>':
+        '<p class="empty">Ningún componente (producto + versión) concentra más de un hallazgo abierto.</p>',
+      '');
+    main.innerHTML=tit+catCtx(d.meta)+h.replace("componentes · producto y versión exactos</span></div></div><div class=\"wbody\">","componentes · producto y versión exactos</span></div></div><div class=\"wbody\">")+
+      '<p style="font-size:12px;color:var(--muted)">Las agrupaciones solo juntan hallazgos con el mismo producto y versión exactos: son oportunidades de coordinación, no autorizaciones para ejecutar. Una misma CVE no implica una sola solución.</p>';
+    main.querySelectorAll("[data-go]").forEach(function(x){function g(){location.hash=x.dataset.go}x.addEventListener("click",g);x.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();g()}})});
+  },function(e){main.innerHTML=tit+'<p class="empty">'+esc(e.message)+'<br><button class="btn sm" style="margin-top:10px" id="rtr">Reintentar</button></p>';var x=document.getElementById("rtr");if(x)x.addEventListener("click",viewTratamiento)});
 }
 
 /* ---------- alta de activos desde el panel (solo admin) ---------- */
@@ -1083,6 +1179,10 @@ var WIDGETS={
   prioridad:{t:"Distribución actual",src:"hallazgos · prioridad",spans:[4,6,12],span:4,need:["resumen"]},
   b_dist:{t:"Prioridad oficial vs. motor (sombra)",src:"RDS oficial · S3 motor sombra",spans:[6,8,12],span:6,need:["catalogo"]},
   q_evid:{t:"Evidencia que recibió el motor",src:"S3 motor · advertencias por dimensión",spans:[6,8,12],span:6,need:["catalogo"]},
+  d_pxi:{t:"Probabilidad × impacto (valoraciones válidas)",src:"asesoría · propuesta P/I · aplicabilidad",spans:[4,6,12],span:6,need:["catalogo"]},
+  k_acc:{t:"Acciones sugeridas por el agente",src:"asesoría aceptada por guard · plan y controles",spans:[4,6,12],span:6,need:["catalogo"]},
+  g_act:{t:"Concentración por activo",src:"hallazgos ⨝ activos · por prioridad",spans:[6,8,12],span:12,need:["catalogo"]},
+  s_salud:{t:"Salud e integridad del flujo",src:"Step Functions · salida de cada ejecución",spans:[6,8,12],span:12,need:["sistema/salud"]},
   feeds:{t:"Estado de las fuentes",src:"configuración · flujo",spans:[4,6,12],span:4,need:["sistema/configuracion","sistema/ejecuciones"]},
   sinreg:{t:"Recursos sin registrar",src:"recursos_descubiertos",spans:[4,6,12],span:6,need:["recursos"]},
   corridas:{t:"Últimas ejecuciones del flujo",src:"Step Functions",spans:[4,6,12],span:6,need:["sistema/ejecuciones"]},
@@ -1231,6 +1331,68 @@ var R={
     b.innerHTML='<div class="legend">'+orden.filter(function(e){return usados[e]}).map(function(e){return '<span><i class="'+CAT_EV[e][1]+'"></i>'+CAT_EV[e][0]+'</span>'}).join("")+'</div>'+filas+
       '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">Cifra a la derecha: pendientes de verificar o confirmar, sobre '+T+' hallazgos. «Sin advertencia» significa que el motor no reportó falta, no que la evidencia esté verificada. No es un índice de confianza: cada dimensión se lee por separado.</p>';
     b.querySelectorAll("[data-go]").forEach(function(x){x.addEventListener("click",function(){location.hash=x.dataset.go})});
+  },
+  d_pxi:function(b){
+    var d=dato("catalogo");if(!d)return falla(b,"catalogo");
+    var it=d.items||[],T=it.length;if(!T)return vacio(b,"No hay hallazgos abiertos.");
+    var c={},val=0,cond=0,sinv=0,sine=0;
+    it.forEach(function(x){var v=catVal(x);if(v==="valida"){var k=x.agente.valoracion.p+"."+x.agente.valoracion.i;c[k]=(c[k]||0)+1;val++}else if(v==="condicionada")cond++;else if(v==="sin_valoracion")sinv++;else sine++});
+    var mx=Math.max(1,Math.max.apply(0,Object.keys(c).map(function(k){return c[k]}).concat([0])));
+    var filas=[3,2,1].map(function(pp){return '<tr><th class="tran-rh">P '+pp+'</th>'+[1,2,3].map(function(ii){var n=c[pp+"."+ii]||0;
+      return '<td class="tran-cel '+(n?"tran-click":"tran-cero")+'"'+(n?' data-go="'+esc(catEnlace({pi:pp+"."+ii}))+'" role="button" tabindex="0" style="background:color-mix(in srgb,var(--accent) '+Math.round(12+n/mx*45)+'%,var(--panel))"':'')+' title="P '+pp+' × I '+ii+' (producto '+pp*ii+'): '+n+'">'+(n||'·')+'<span class="cat-sub">'+pp*ii+'</span></td>'}).join("")+'</tr>'}).join("");
+    b.innerHTML='<div class="usrs-tbl"><table class="tran-t"><thead><tr><th></th><th class="tran-cap" colspan="3">Impacto →</th></tr><tr><th class="tran-rh">Probabilidad ↓</th><th>I 1</th><th>I 2</th><th>I 3</th></tr></thead><tbody>'+filas+'</tbody></table></div>'+
+      '<div class="tran-ks" style="margin-top:12px">'+
+        catK(val,"Válidas (en la matriz)","aplicabilidad confirmada y sin condición",val?{val:"valida"}:null)+
+        catK(cond,"Condicionadas (fuera)","el agente propuso P/I, pero la aplicabilidad no está confirmada",cond?{val:"condicionada"}:null)+
+        catK(sinv+sine,"Sin valoración",sine+" sin evaluación del motor",(sinv+sine)?{val:"sin"}:null)+'</div>'+
+      '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">Escala ordinal 1–3. El número pequeño es P×I solo como referencia: no es una prioridad nueva ni reemplaza la del motor. Intensidad = frecuencia, no umbral de riesgo (no hay umbrales oficiales aprobados). Las propuestas condicionadas no se dibujan.</p>';
+    b.querySelectorAll("[data-go]").forEach(function(x){function ir(){location.hash=x.dataset.go}x.addEventListener("click",ir);x.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();ir()}})});
+  },
+  k_acc:function(b){
+    var d=dato("catalogo");if(!d)return falla(b,"catalogo");
+    var it=d.items||[];var con=it.filter(function(x){return x.agente&&x.agente.acciones});
+    if(!con.length)return vacio(b,"No hay asesorías con plan de acción en la ventana del motor.");
+    var filas=[];
+    [["plan","Plan de acción"],["controles","Controles"]].forEach(function(g){var t={},h={};
+      con.forEach(function(x){var a=x.agente.acciones[g[0]]||{};Object.keys(a).forEach(function(k){t[k]=(t[k]||0)+a[k];h[k]=(h[k]||0)+1})});
+      Object.keys(t).sort(function(a,b){return t[b]-t[a]}).forEach(function(k){filas.push('<tr class="tran-row" data-go="'+esc(catEnlace({acc:g[0]+"."+k}))+'" tabindex="0" role="button"><td>'+g[1]+'</td><td><span class="chip">'+esc(ASE_TIPO[k]||k)+'</span></td><td class="num">'+t[k]+'</td><td class="num">'+h[k]+'</td><td><span class="pill st-off">Propuesta · sin estado acreditado</span></td></tr>')})});
+    b.innerHTML='<div class="usrs-tbl"><table><thead><tr><th>Grupo</th><th>Tipo</th><th class="num">Acciones</th><th class="num">Hallazgos</th><th>Estado de revisión</th></tr></thead><tbody>'+filas.join("")+'</tbody></table></div>'+
+      '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">Se cuentan <b>acciones</b> (un hallazgo puede tener varias) por su campo estructurado «tipo», solo de asesorías aceptadas por el guard. No hay flujo de revisión de acciones: ninguna figura como aprobada ni ejecutada.</p>';
+    b.querySelectorAll("[data-go]").forEach(function(x){function ir(){location.hash=x.dataset.go}x.addEventListener("click",ir);x.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();ir()}})});
+  },
+  g_act:function(b){
+    var d=dato("catalogo");if(!d)return falla(b,"catalogo");
+    var it=d.items||[];if(!it.length)return vacio(b,"No hay hallazgos abiertos.");
+    var modo=b._modo||"oficial";
+    function pr(x){return modo==="motor"?(x.motor&&x.motor.prioridad):x.prioridad_oficial}
+    var g={};it.forEach(function(x){var a=x.activo_codigo||"—",r=g[a]||(g[a]={a:a,n:0,c:{1:0,2:0,3:0,4:0,sin:0},crit:x.criticidad,amb:x.ambiente});var p=pr(x);r.c[p>=1&&p<=4?p:"sin"]++;r.n++});
+    var filas=Object.keys(g).map(function(k){return g[k]}).sort(function(a,b){for(var p=1;p<=4;p++){if(b.c[p]!==a.c[p])return b.c[p]-a.c[p]}return b.n-a.n});
+    var mx=Math.max.apply(0,filas.map(function(r){return Math.max(r.c[1],r.c[2],r.c[3],r.c[4],r.c.sin)}));
+    var top=filas.slice(0,12),k=modo==="motor"?"mo":"of";
+    b.innerHTML='<div class="cat-f"><label>Prioridad<select class="sel" id="g-modo"><option value="oficial">Oficial (cruce)</option><option value="motor"'+(modo==="motor"?" selected":"")+'>Motor (sombra)</option></select></label></div>'+
+      '<div class="usrs-tbl"><table class="tran-t"><thead><tr><th style="text-align:left">Activo</th><th><span class="pill pr1">P1</span></th><th><span class="pill pr2">P2</span></th><th><span class="pill pr3">P3</span></th><th><span class="pill pr4">P4</span></th><th>Sin dato</th><th class="tran-tot">Σ</th></tr></thead><tbody>'+
+      top.map(function(r){return '<tr><th style="text-align:left;font-weight:500">'+esc(r.a)+'<span class="cat-sub">'+esc([r.amb,r.crit?"criticidad "+r.crit:""].filter(Boolean).join(" · "))+'</span></th>'+
+        [1,2,3,4,"sin"].map(function(p){var n=r.c[p],f={act:r.a};f[k]=p==="sin"?"sin":String(p);
+          return '<td class="tran-cel '+(n?"tran-click":"tran-cero")+'"'+(n?' data-go="'+esc(catEnlace(f))+'" role="button" tabindex="0" style="background:color-mix(in srgb,var(--accent) '+Math.round(10+n/mx*45)+'%,var(--panel))"':'')+'>'+(n||'·')+'</td>'}).join("")+
+        '<td class="tran-tot">'+r.n+'</td></tr>'}).join("")+'</tbody></table></div>'+
+      '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">Hallazgos únicos por activo ('+it.length+' en '+filas.length+' activos'+(filas.length>12?'; se muestran los 12 con más urgencia, el resto en la cola':'')+'). Cada hallazgo pertenece a un solo despliegue, así que no hay doble conteo. Más hallazgos no equivale a más impacto de negocio.</p>';
+    var sm=b.querySelector("#g-modo");if(sm)sm.addEventListener("change",function(){b._modo=sm.value;R.g_act(b)});
+    b.querySelectorAll("[data-go]").forEach(function(x){function ir(){location.hash=x.dataset.go}x.addEventListener("click",ir);x.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();ir()}})});
+  },
+  s_salud:function(b){
+    var d=dato("sistema/salud");if(!d)return falla(b,"sistema/salud");
+    var it=d.items||[];if(!it.length)return vacio(b,"El flujo todavía no se ha ejecutado.");
+    var EST={completa:["Integración completa","st-ok",IC.check],parcial:["Integración parcial","st-warn",IC.warn],fallida:["Falló","st-bad",IC.x],en_curso:["En curso","st-warn",IC.clock],desconocida:["Sin detalle","st-off",IC.warn]};
+    var cnt={};it.forEach(function(x){cnt[x.integracion]=(cnt[x.integracion]||0)+1});
+    var suc=it.filter(function(x){return x.estado==="SUCCEEDED"}).length;
+    b.innerHTML='<p class="cat-cnt">Últimas <b>'+it.length+'</b> ejecuciones · Step Functions SUCCEEDED: <b>'+suc+'</b> · integración completa: <b>'+(cnt.completa||0)+'</b> · parcial: <b>'+(cnt.parcial||0)+'</b> · fallida: <b>'+(cnt.fallida||0)+'</b></p>'+
+      '<ul class="list">'+it.map(function(x){var e=EST[x.integracion]||EST.desconocida,m=x.motor,a=x.agente,av=x.avisos,det=[];
+        if(m)det.push("motor: "+(m.evaluados==null?"—":m.evaluados)+" evaluados"+(m.errores?", "+m.errores+" errores":""));
+        if(a)det.push("agente: "+Object.keys(a.por_estado||{}).map(function(k){return a.por_estado[k]+" "+k.replace(/_/g," ")}).join(", ")+(a.casos!=null?" de "+a.casos:"")+(a.disponible===false?" · no disponible":""));
+        if(av&&(av.mensajes||av.enviadas!=null))det.push("avisos: "+(av.enviadas!=null?av.enviadas+" enviados":av.mensajes+" preparados")+(av.fallidas?", "+av.fallidas+" fallidos":""));
+        return '<li><span class="ico">'+e[2]+'</span><span class="t"><b>'+cuando(x.inicio)+' · '+(x.tipo==="resumen"?"resumen diario":"fuentes y motor")+'</b><span>'+esc(det.join(" · ")||"—")+'</span>'+
+          ((x.motivos||[]).length?'<span style="color:var(--warn)">'+esc(x.motivos.join(" · "))+'</span>':'')+'</span><span class="pill '+e[1]+'">'+e[0]+'</span></li>'}).join("")+'</ul>'+
+      '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">'+esc(d.nota||"")+' Sin datos de costo por corrida: no se publican estimaciones como factura.</p>';
   },
   k_crit:function(b){kpi(b,0,"criticas")},
   k_kev:function(b){kpi(b,0,"kev")},
@@ -3886,12 +4048,14 @@ function route(){
   var nb=$("#nav-band");if(nb)nb.removeAttribute("aria-current");
   var nt=$("#nav-tran");if(nt)nt.removeAttribute("aria-current");
   var nh=$("#nav-hall");if(nh)nh.removeAttribute("aria-current");
+  var ntr=$("#nav-trat");if(ntr)ntr.removeAttribute("aria-current");
   var nu=$("#nav-usr");if(nu)nu.removeAttribute("aria-current");
   if(!DEMO&&(!AUTH||!AUTH.id)){pintaUsuario();return viewLogin()}
   document.body.classList.remove("sinsesion");pintaUsuario();
   var nu2=$("#nav-usr");if(nu2)nu2.style.display=esAdmin()?"":"none";
   if(h==="reporte"){$("#nav-rep").setAttribute("aria-current","page");editando=false;viewReporte()}
   else if(h==="bandeja"){if(nb)nb.setAttribute("aria-current","page");editando=false;viewBandeja()}
+  else if(h==="tratamiento"){if(ntr)ntr.setAttribute("aria-current","page");editando=false;viewTratamiento()}
   else if(h==="hallazgos"){if(nh)nh.setAttribute("aria-current","page");editando=false;viewHallazgos()}
   else if(h==="transiciones"){if(nt)nt.setAttribute("aria-current","page");editando=false;viewTransiciones()}
   else if(h==="configuracion"){$("#nav-conf").setAttribute("aria-current","page");editando=false;viewConfig()}

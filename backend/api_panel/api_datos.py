@@ -315,6 +315,16 @@ def _resumen_asesoria(doc, hid, corrida_id, generado_en, vigente):
                   "piso": _ent(pr.get("piso"), 1, 4), "tipo": _t(pr.get("tipo"), 40),
                   "aplicabilidad": _t(ev.get("estado_aplicabilidad"), 40),
                   "version": _t((ent.get("trazabilidad") or {}).get("motor_version"), 60)},
+        "motor_reglas": {
+            "razones": [{"codigo": x.get("codigo"), "explicacion": _t(x.get("explicacion"), 400)}
+                        for x in (ev.get("razones") if isinstance(ev.get("razones"), list) else [])[:15]
+                        if isinstance(x, dict) and isinstance(x.get("codigo"), str) and RE_CODIGO_ADV.match(x["codigo"])],
+            "advertencias": [x for x in (ev.get("advertencias") if isinstance(ev.get("advertencias"), list) else [])[:30]
+                             if isinstance(x, str) and RE_CODIGO_ADV.match(x)],
+            "origen_piso": _t(ev.get("origen_piso"), 40) if isinstance(ev.get("origen_piso"), str)
+            and RE_CODIGO_ADV.match(ev["origen_piso"]) else None,
+            "piso_efectivo": _ent(ev.get("prioridad_piso_efectivo"), 1, 4),
+            "escala": _t(ev.get("escala_riesgo"), 30)},
         "explicacion": _t(s.get("explicacion_dashboard"), 2500),
         "escenario": {"amenaza": _t(esc.get("amenaza")), "vector": _t(esc.get("vector_ataque")),
                       "proceso": _t(esc.get("proceso_negocio_afectado")),
@@ -638,6 +648,32 @@ def _evidencia(eval_det):
     return out
 
 
+RE_TIPO = re.compile(r"^[a-z_]{3,30}$")
+
+
+def _valoracion(pd, aplicabilidad):
+    """D (P x I): la propuesta del agente solo es VALIDA si trae P e I enteros 1..3, la aplicabilidad esta confirmada
+    y no esta condicionada. Si no, NO se devuelven P ni I (para que el panel no pueda pintarlos): solo el estado."""
+    p, i = _ent(pd.get("probabilidad"), 1, 3), _ent(pd.get("impacto"), 1, 3)
+    cond = pd.get("condicion") if isinstance(pd.get("condicion"), str) else None
+    if p is None or i is None:
+        return {"estado": "sin_valoracion", "p": None, "i": None, "condicion": None}
+    if aplicabilidad != "confirmada" or (cond and cond.startswith("condicionada")):
+        return {"estado": "condicionada", "p": None, "i": None,
+                "condicion": cond if cond and RE_CODIGO_ADV.match(cond) else "aplicabilidad_sin_confirmar"}
+    return {"estado": "valida", "p": p, "i": i, "condicion": None}
+
+
+def _por_tipo(v):
+    """K: cuenta ACCIONES (no hallazgos) por su campo estructurado 'tipo'."""
+    c = {}
+    for x in (v if isinstance(v, list) else [])[:20]:
+        t = x.get("tipo") if isinstance(x, dict) else None
+        if isinstance(t, str) and RE_TIPO.match(t):
+            c[t] = c.get(t, 0) + 1
+    return c
+
+
 def _fila_catalogo(doc, corrida, fecha):
     """Campos de lista blanca del documento del motor/agente para el catalogo."""
     pr = doc.get("prioridad") if isinstance(doc.get("prioridad"), dict) else {}
@@ -663,7 +699,10 @@ def _fila_catalogo(doc, corrida, fecha):
               "n_verificar": len(sv.get("datos_a_verificar")) if isinstance(sv.get("datos_a_verificar"), list) else None,
               "corrida_id": corrida, "generado_en": fecha.isoformat() if fecha else None,
               "reutilizada": isinstance(doc.get("reutilizada"), dict)}
-    return motor, agente, _evidencia(ev)
+    evid = _evidencia(ev)
+    agente["valoracion"] = _valoracion(pd, evid["aplicabilidad"])
+    agente["acciones"] = {"plan": _por_tipo(sv.get("plan_accion")), "controles": _por_tipo(sv.get("controles_sugeridos"))}
+    return motor, agente, evid
 
 
 def catalogo(con, p):
@@ -672,6 +711,7 @@ def catalogo(con, p):
         SELECT v.hallazgo_id AS id, v.cve, v.activo_codigo, v.activo, v.criticidad, v.ambiente, v.expuesto_internet,
                v.estado, v.prioridad_final AS prioridad_oficial, v.puntaje_riesgo, v.en_kev, v.epss, v.fecha_limite,
                v.detectado_en, v.no_aplica, v.dominio_negocio, u.nombre AS dueno,
+               v.vendor, v.producto, v.version,
                (SELECT max(c.puntaje_base) FROM cvss_metricas c WHERE c.cve = v.cve) AS cvss
           FROM v_lista_oficial v
           LEFT JOIN usuarios u ON u.id = v.dueno_id

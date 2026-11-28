@@ -2,6 +2,7 @@
 API de sistema del panel (Lambda FUERA de la red de la base: habla con la API de AWS, no con RDS).
 
   GET  /api/sistema/ejecuciones   ultimas ejecuciones del flujo (Step Functions)
+  GET  /api/sistema/salud         integracion REAL de las ultimas ejecuciones (no solo SUCCEEDED): motor, agente, avisos
   GET  /api/sistema/configuracion frecuencias de las fuentes, CMDB y alertas
   PUT  /api/sistema/configuracion guarda y APLICA: reglas de EventBridge y temporizador del CMDB   (solo grupo admin)
   POST /api/sistema/probar-slack  manda un mensaje de prueba a Slack (solo grupo admin)
@@ -172,6 +173,77 @@ def ejecuciones():
     return {"items": items}
 
 
+SALUD_MAX = 12
+ESTADOS_AGENTE_OK = ("asesorado", "reutilizado")
+
+
+def _resumen_ejecucion(estado, salida, error):
+    """Veredicto de INTEGRACION de una ejecucion a partir de su salida (no del estado de Step Functions):
+    'fallida' si la ejecucion fallo; 'parcial' si termino pero el motor tuvo errores, el agente no estuvo disponible,
+    algun caso quedo sin asesoria, o algun aviso no se entrego; 'completa' si todo lo esperado ocurrio."""
+    o = salida if isinstance(salida, dict) else {}
+    motivos = []
+    es_resumen = o.get("resumen") is True
+    m = o.get("motor_result") if isinstance(o.get("motor_result"), dict) else None
+    motor = None
+    if m is not None:
+        motor = {"evaluados": m.get("evaluados") if isinstance(m.get("evaluados"), int) else None,
+                 "errores": m.get("errores") if isinstance(m.get("errores"), int) else None,
+                 "estado": m.get("status") if isinstance(m.get("status"), str) else None}
+        if motor["errores"]:
+            motivos.append(f"motor con {motor['errores']} errores")
+    agente = None
+    lista = o.get("agente_lista") if isinstance(o.get("agente_lista"), dict) else None
+    if lista is not None or o.get("agente_advertencia") or o.get("agente_error"):
+        res = [x for x in (o.get("agente_resultados") or []) if isinstance(x, dict)]
+        cuenta = {}
+        for x in res:
+            e = x.get("estado") if isinstance(x.get("estado"), str) and re.match(r"^[a-z_]{2,30}$", x["estado"]) else "otro"
+            cuenta[e] = cuenta.get(e, 0) + 1
+        agente = {"casos": (lista or {}).get("total") if isinstance((lista or {}).get("total"), int) else None,
+                  "omitidos": (lista or {}).get("omitidos") if isinstance((lista or {}).get("omitidos"), int) else None,
+                  "por_estado": cuenta, "disponible": not (o.get("agente_advertencia") or o.get("agente_error"))}
+        if not agente["disponible"]:
+            motivos.append("agente no disponible (se conservo la evaluacion determinista)")
+        sin = sum(n for e, n in cuenta.items() if e not in ESTADOS_AGENTE_OK)
+        if sin:
+            motivos.append(f"{sin} caso(s) sin asesoria valida")
+        if agente["casos"] is not None and res and len(res) != agente["casos"]:
+            motivos.append(f"el agente devolvio {len(res)} de {agente['casos']} casos")
+    reg = (o.get("registro") or {}).get("registro") if isinstance(o.get("registro"), dict) else None
+    lote = (o.get("notif") or {}).get("lote") if isinstance(o.get("notif"), dict) else None
+    avisos = None
+    if isinstance(lote, dict) or isinstance(reg, dict):
+        avisos = {"mensajes": (lote or {}).get("total_mensajes"),
+                  "enviadas": (reg or {}).get("enviadas"), "fallidas": (reg or {}).get("fallidas")}
+        if isinstance(avisos["fallidas"], int) and avisos["fallidas"] > 0:
+            motivos.append(f"{avisos['fallidas']} aviso(s) sin entregar")
+    if estado != "SUCCEEDED":
+        integracion = "en_curso" if estado == "RUNNING" else "fallida"
+        if error:
+            motivos.insert(0, error[:160])
+    else:
+        integracion = "parcial" if motivos else "completa"
+    return {"tipo": "resumen" if es_resumen else "fuentes", "integracion": integracion, "motivos": motivos,
+            "motor": motor, "agente": agente, "avisos": avisos}
+
+
+def salud():
+    """S: ultimas ejecuciones con su veredicto de integracion. Solo lectura (ListExecutions + DescribeExecution)."""
+    items = []
+    for x in sf.list_executions(stateMachineArn=FLUJO, maxResults=SALUD_MAX)["executions"]:
+        it = {"nombre": x["name"], "estado": x["status"], "inicio": x["startDate"], "fin": x.get("stopDate")}
+        try:
+            d = sf.describe_execution(executionArn=x["executionArn"])
+            salida = json.loads(d["output"]) if d.get("output") else None
+            it.update(_resumen_ejecucion(x["status"], salida, (d.get("error") or "") + (": " + d["cause"] if d.get("cause") else "")))
+        except Exception as e:
+            print("salud: no se pudo leer la ejecucion", type(e).__name__)
+            it.update({"integracion": "desconocida", "motivos": ["no se pudo leer el detalle de la ejecucion"]})
+        items.append(it)
+    return {"items": items, "nota": "SUCCEEDED solo indica que la maquina termino; 'integracion' revisa motor, agente y avisos."}
+
+
 def ejecutar(cuerpo):
     f = cuerpo.get("fuente", "todas")
     if f not in ("nvd", "epss", "osv", "todas"):
@@ -248,6 +320,8 @@ def handler(event, context):
         metodo = (event.get("requestContext", {}).get("http", {}).get("method") or "GET").upper()
         if ruta == "ejecuciones" and metodo == "GET":
             return _resp(200, ejecuciones())
+        if ruta == "salud" and metodo == "GET":
+            return _resp(200, salud())
         if ruta == "configuracion" and metodo == "GET":
             return _resp(200, leer_config())
         if ruta == "usuarios" and metodo == "GET":        # lectura, pero solo para admin

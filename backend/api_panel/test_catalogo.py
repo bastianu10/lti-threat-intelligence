@@ -137,5 +137,27 @@ class Catalogo(unittest.TestCase):
         self.assertEqual(x["evidencia"]["aplicabilidad"], "desconocida")
 
 
+class ValoracionYAcciones(unittest.TestCase):
+    def test_pi_condicionada_no_se_devuelve(self):
+        v = A._valoracion({"probabilidad": 3, "impacto": 3, "condicion": "condicionada_a_confirmar_aplicabilidad"}, "sin_confirmar")
+        self.assertEqual((v["estado"], v["p"], v["i"]), ("condicionada", None, None))
+
+    def test_pi_con_aplicabilidad_confirmada_y_sin_condicion_es_valida(self):
+        v = A._valoracion({"probabilidad": 2, "impacto": 3, "condicion": None}, "confirmada")
+        self.assertEqual((v["estado"], v["p"], v["i"]), ("valida", 2, 3))
+
+    def test_confirmada_pero_condicionada_sigue_fuera(self):
+        v = A._valoracion({"probabilidad": 2, "impacto": 3, "condicion": "condicionada_a_evidencia"}, "confirmada")
+        self.assertEqual(v["estado"], "condicionada")
+
+    def test_sin_pi_o_fuera_de_rango(self):
+        self.assertEqual(A._valoracion({"probabilidad": 4, "impacto": 3}, "confirmada")["estado"], "sin_valoracion")
+        self.assertEqual(A._valoracion({}, "confirmada")["estado"], "sin_valoracion")
+
+    def test_acciones_cuenta_acciones_por_tipo(self):
+        c = A._por_tipo([{"tipo": "verificacion"}, {"tipo": "verificacion"}, {"tipo": "contencion"}, {"tipo": "<x>"}, "texto"])
+        self.assertEqual(c, {"verificacion": 2, "contencion": 1})
+
+
 if __name__ == "__main__":
     unittest.main()
