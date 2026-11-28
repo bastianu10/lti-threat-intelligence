@@ -10,7 +10,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 [ -f .env.local ] && { set -a; source .env.local; set +a; }
 PERFIL=${AWS_PROFILE:-lti}; REGION=${AWS_REGION:-us-east-2}; STACK=${STACK:-lti-prototipo}
-PUERTO_LOCAL=${PUERTO_LOCAL:-5433}      # local, para no chocar con un Postgres en 5432
+PUERTO_LOCAL=${PUERTO_LOCAL:-15432}     # puerto alto poco comun, para no chocar con un Postgres local (5432/5433)
 RDS_ID=${RDS_ID:-lti-rds}
 
 echo "Leyendo datos del stack ($STACK)..."
@@ -24,6 +24,12 @@ CMDB=$(aws cloudformation describe-stack-resource --stack-name "$STACK" --logica
 CLAVE=$(aws secretsmanager get-secret-value --secret-id "$SECRET" --profile "$PERFIL" --region "$REGION" \
   --query SecretString --output text | python3 -c 'import sys,json;print(json.load(sys.stdin)["password"])')
 echo "RDS: $RDS_HOST   CMDB: $CMDB"
+
+# El puerto local DEBE estar libre: si ya hay algo escuchando (p. ej. un Postgres local), el tunel no
+# tomaria el puerto y la migracion se conectaria al servicio equivocado ("Server refuses SSL" o peor).
+if python3 -c "import socket;s=socket.socket();s.settimeout(1);s.connect(('127.0.0.1',$PUERTO_LOCAL));s.close()" 2>/dev/null; then
+  echo "El puerto local $PUERTO_LOCAL ya esta ocupado. Reintenta con otro: PUERTO_LOCAL=15433 bash scripts/migrar.sh"; exit 1
+fi
 
 echo "Abriendo tunel SSM a RDS por la CMDB (127.0.0.1:$PUERTO_LOCAL)..."
 aws ssm start-session --target "$CMDB" --document-name AWS-StartPortForwardingSessionToRemoteHost \
