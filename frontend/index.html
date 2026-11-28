@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- F-4: CSP estricta. Si cambias el script en linea, recalcula su sha256 (scripts/csp_hash.py). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Pcv+UrbmnW9d4GtuOvDPjNqWP8CBh5zhNAfvh9znjBw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://cognito-idp.us-east-2.amazonaws.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Uh1IowGL/WKhyNClpgiP0sL2jWrEXH8Q8pW+UeVFG2g='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://cognito-idp.us-east-2.amazonaws.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lyft Threat Intelligence</title>
 <meta name="color-scheme" content="light dark">
@@ -1075,7 +1075,7 @@ function viewTratamiento(){
     var nombres=Object.keys(due).sort(function(a,b){return a===""?1:b===""?-1:due[b].length-due[a].length});
     if(!due[""])nombres.push("");
     h+=sec("Responsables y carga pendiente","activos.dueno_id · unidad: hallazgo",'<div class="usrs-tbl"><table class="tran-t"><thead><tr><th style="text-align:left">Dueño del activo</th>'+CATS.map(function(c){return '<th>'+c[0]+'</th>'}).join("")+'<th class="tran-tot">Σ</th></tr></thead><tbody>'+
-      nombres.map(function(nm){var xs=due[nm]||[];return '<tr><th style="text-align:left;font-weight:500">'+(nm?esc(nm):'<i>Sin responsable</i>')+'</th>'+CATS.map(function(c){var n=xs.filter(c[1]).length,f=c[2]?Object.assign({dueno:nm||"sin"},c[2]):null;
+      nombres.map(function(nm){var xs=due[nm]||[];return '<tr><td style="text-align:left;font-weight:500">'+(nm?esc(nm):'<i>Sin responsable</i>')+'</td>'+CATS.map(function(c){var n=xs.filter(c[1]).length,f=c[2]?Object.assign({dueno:nm||"sin"},c[2]):null;
         return '<td class="tran-cel '+(n?(f?"tran-click":""):"tran-cero")+'"'+(n&&f?' data-go="'+ir(f)+'" role="button" tabindex="0"':'')+'>'+(n||'·')+'</td>'}).join("")+'<td class="tran-tot">'+xs.length+'</td></tr>'}).join("")+
       '</tbody></table></div><p style="font-size:12px;color:var(--muted);margin:8px 0 0">Una fila por dueño del activo (un solo dueño por activo, sin doble conteo). Las columnas se solapan (un hallazgo puede ser P1 y KEV). No es un ranking de desempeño: la carga depende de cuántos activos y qué exposición tiene cada quien.</p>');
     /* O: antigüedad y plazos */
@@ -1087,7 +1087,7 @@ function viewTratamiento(){
     var trans=(bj&&bj.decisiones)||[];
     h+=sec("Antigüedad, plazos y cuellos de botella","hallazgos.detectado_en · politicas_sla · decisiones",
       bk.map(function(r){return '<div class="hbar"><span>'+r.b[0]+'</span><div class="track">'+[1,2,3,4,"sin"].filter(function(p){return r.c[p]}).map(function(p){return '<div data-tip="<b>'+r.b[0]+' · '+(p==="sin"?"sin prioridad":"P"+p)+'</b>'+r.c[p]+' hallazgos" style="flex:'+r.c[p]+';background:'+(p==="sin"?"var(--line2)":PRIO[p][2])+'"></div>'}).join("")+(r.n?'':'')+'<div style="flex:'+(mxb-r.n)+'"></div></div><span class="v">'+r.n+'</span></div>'}).join("")+
-      '<div class="tran-ks" style="margin-top:12px">'+catK(SL.vencido,"Plazo vencido","fecha límite SLA/KEV ya pasó",null)+catK(SL.pronto,"Vence en ≤ 7 días","",null)+catK(SL.plazo,"En plazo","",null)+catK(SL.sin,"Sin plazo","sin prioridad no tiene SLA",null)+'</div>'+
+      '<div class="tran-ks" style="margin-top:12px">'+catK(SL.vencido,"Plazo vencido","fecha límite SLA/KEV ya pasó",null)+catK(SL.pronto,"Vence en ≤ 7 días","",null)+catK(SL.plazo,"En plazo","",null)+catK(SL.sin,"Sin plazo","sin fecha límite calculada (SLA o KEV)",null)+'</div>'+
       '<p style="font-size:12px;color:var(--muted);margin:10px 0 0">Antigüedad = días desde que se detectó (hallazgos abiertos; los cerrados no entran, así que no es un tiempo de ciclo). '+
       (trans.length?'Tiempos entre etapas: '+trans.length+' transiciones registradas en la bitácora reciente; se requieren más para estimar tiempos por etapa con rigor.':'<b>Tiempos entre etapas: no calculables</b> — no hay transiciones de estado registradas todavía (detección → confirmación → remediación).')+'</p>');
     /* P: agrupación por componente */
@@ -1355,7 +1355,7 @@ var R={
     var filas=[];
     [["plan","Plan de acción"],["controles","Controles"]].forEach(function(g){var t={},h={};
       con.forEach(function(x){var a=x.agente.acciones[g[0]]||{};Object.keys(a).forEach(function(k){t[k]=(t[k]||0)+a[k];h[k]=(h[k]||0)+1})});
-      Object.keys(t).sort(function(a,b){return t[b]-t[a]}).forEach(function(k){filas.push('<tr class="tran-row" data-go="'+esc(catEnlace({acc:g[0]+"."+k}))+'" tabindex="0" role="button"><td>'+g[1]+'</td><td><span class="chip">'+esc(ASE_TIPO[k]||k)+'</span></td><td class="num">'+t[k]+'</td><td class="num">'+h[k]+'</td><td><span class="pill st-off">Propuesta · sin estado acreditado</span></td></tr>')})});
+      Object.keys(t).sort(function(a,b){return t[b]-t[a]}).forEach(function(k){filas.push('<tr class="tran-row" data-go="'+esc(catEnlace({acc:g[0]+"."+k}))+'" tabindex="0" role="button"><td>'+g[1]+'</td><td><span class="chip">'+esc(ASE_TIPO[k]||k)+'</span></td><td class="num">'+t[k]+'</td><td class="num">'+h[k]+'</td><td><span class="pill st-off">Sin estado acreditado</span></td></tr>')})});
     b.innerHTML='<div class="usrs-tbl"><table><thead><tr><th>Grupo</th><th>Tipo</th><th class="num">Acciones</th><th class="num">Hallazgos</th><th>Estado de revisión</th></tr></thead><tbody>'+filas.join("")+'</tbody></table></div>'+
       '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">Se cuentan <b>acciones</b> (un hallazgo puede tener varias) por su campo estructurado «tipo», solo de asesorías aceptadas por el guard. No hay flujo de revisión de acciones: ninguna figura como aprobada ni ejecutada.</p>';
     b.querySelectorAll("[data-go]").forEach(function(x){function ir(){location.hash=x.dataset.go}x.addEventListener("click",ir);x.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();ir()}})});
@@ -1371,7 +1371,7 @@ var R={
     var top=filas.slice(0,12),k=modo==="motor"?"mo":"of";
     b.innerHTML='<div class="cat-f"><label>Prioridad<select class="sel" id="g-modo"><option value="oficial">Oficial (cruce)</option><option value="motor"'+(modo==="motor"?" selected":"")+'>Motor (sombra)</option></select></label></div>'+
       '<div class="usrs-tbl"><table class="tran-t"><thead><tr><th style="text-align:left">Activo</th><th><span class="pill pr1">P1</span></th><th><span class="pill pr2">P2</span></th><th><span class="pill pr3">P3</span></th><th><span class="pill pr4">P4</span></th><th>Sin dato</th><th class="tran-tot">Σ</th></tr></thead><tbody>'+
-      top.map(function(r){return '<tr><th style="text-align:left;font-weight:500">'+esc(r.a)+'<span class="cat-sub">'+esc([r.amb,r.crit?"criticidad "+r.crit:""].filter(Boolean).join(" · "))+'</span></th>'+
+      top.map(function(r){return '<tr><td style="text-align:left;font-weight:500">'+esc(r.a)+'<span class="cat-sub">'+esc([r.amb,r.crit?"criticidad "+r.crit:""].filter(Boolean).join(" · "))+'</span></td>'+
         [1,2,3,4,"sin"].map(function(p){var n=r.c[p],f={act:r.a};f[k]=p==="sin"?"sin":String(p);
           return '<td class="tran-cel '+(n?"tran-click":"tran-cero")+'"'+(n?' data-go="'+esc(catEnlace(f))+'" role="button" tabindex="0" style="background:color-mix(in srgb,var(--accent) '+Math.round(10+n/mx*45)+'%,var(--panel))"':'')+'>'+(n||'·')+'</td>'}).join("")+
         '<td class="tran-tot">'+r.n+'</td></tr>'}).join("")+'</tbody></table></div>'+
@@ -1391,7 +1391,7 @@ var R={
         if(a)det.push("agente: "+Object.keys(a.por_estado||{}).map(function(k){return a.por_estado[k]+" "+k.replace(/_/g," ")}).join(", ")+(a.casos!=null?" de "+a.casos:"")+(a.disponible===false?" · no disponible":""));
         if(av&&(av.mensajes||av.enviadas!=null))det.push("avisos: "+(av.enviadas!=null?av.enviadas+" enviados":av.mensajes+" preparados")+(av.fallidas?", "+av.fallidas+" fallidos":""));
         return '<li><span class="ico">'+e[2]+'</span><span class="t"><b>'+cuando(x.inicio)+' · '+(x.tipo==="resumen"?"resumen diario":"fuentes y motor")+'</b><span>'+esc(det.join(" · ")||"—")+'</span>'+
-          ((x.motivos||[]).length?'<span style="color:var(--warn)">'+esc(x.motivos.join(" · "))+'</span>':'')+'</span><span class="pill '+e[1]+'">'+e[0]+'</span></li>'}).join("")+'</ul>'+
+          ((x.motivos||[]).length?'<span style="display:block;color:var(--warn)">'+esc(x.motivos.join(" · "))+'</span>':'')+'</span><span class="pill '+e[1]+'">'+e[0]+'</span></li>'}).join("")+'</ul>'+
       '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">'+esc(d.nota||"")+' Sin datos de costo por corrida: no se publican estimaciones como factura.</p>';
   },
   k_crit:function(b){kpi(b,0,"criticas")},

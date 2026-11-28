@@ -89,6 +89,32 @@ const tarjeta = (d, etq) => { const k = [...d.querySelectorAll(".cat-k")].find(x
     comprobar(!d.querySelector("main img") && !w.__xss, `${h}: el texto hostil se muestra escapado, sin crear elementos`);
   }
 
+  console.log("== 5. Etapa 2: D, G, K, S en el panel; F y L en la ficha; M, N, O, P en Tratamiento");
+  ({ w, d, errores } = cargar(base, "#panel")); await espera(1500);
+  const D = d.querySelector('[data-id="d_pxi"]');
+  comprobar(!!D && D.querySelectorAll("td.tran-click").length === 0, "D: ninguna P/I condicionada se dibuja en la matriz");
+  comprobar(/Condicionadas \(fuera\)/.test(D.textContent) && tarjeta(d, "Condicionadas (fuera)") === "10", "D: las 10 condicionadas van al contador aparte");
+  const K = d.querySelector('[data-id="k_acc"]');
+  comprobar(!!K && /sin estado acreditado/i.test(K.textContent) && !/aprobada/i.test(K.querySelector("tbody").textContent), "K: acciones sin estado acreditado, ninguna aprobada");
+  const G = d.querySelector('[data-id="g_act"]');
+  comprobar(!!G && G.querySelectorAll("tbody tr").length === 10, "G: una fila por activo (" + (G && G.querySelectorAll("tbody tr").length) + ")");
+  const Sw = d.querySelector('[data-id="s_salud"]');
+  comprobar(!!Sw && /Integración parcial/.test(Sw.textContent) && /sin asesoria valida/.test(Sw.textContent), "S: una ejecución SUCCEEDED se marca como integración parcial");
+  comprobar(errores.length === 0, "sin errores de JavaScript" + (errores.length ? ": " + errores.join(" | ") : ""));
+  ({ w, d, errores } = cargar(base, "#hallazgos")); await espera(700);
+  d.querySelector("#cat-cuerpo tbody tr").click(); await espera(500);
+  const ase = d.getElementById("ase").textContent;
+  comprobar(/Reglas y factores del motor/.test(ase) && /VERIFICACION_PREVIA/.test(ase), "F: la ficha muestra las reglas del motor");
+  comprobar(/Escenario hipotético/.test(ase) && /No disponible/.test(ase), "L: escenario hipotético como no disponible");
+  ({ w, d, errores } = cargar(base, "#tratamiento")); await espera(900);
+  const tr = d.querySelector("main").textContent;
+  comprobar(/Flujo por estado/.test(tr) && /Responsables y carga pendiente/.test(tr) && /Antigüedad, plazos/.test(tr) && /Agrupación por componente/.test(tr), "Tratamiento: M, N, O y P presentes");
+  comprobar(!d.querySelector("main button:not(#rtr)") || [...d.querySelectorAll("main button")].length === 0, "Tratamiento: sin botones para cambiar estados");
+  comprobar(/Envoy · envoy · 1\.30\.2/.test(tr), "P: agrupa los hallazgos del mismo producto y versión");
+  comprobar(errores.length === 0, "sin errores de JavaScript" + (errores.length ? ": " + errores.join(" | ") : ""));
+  ({ w, d, errores } = cargar(base, "#hallazgos?comp=" + encodeURIComponent("Envoy · envoy · 1.30.2"))); await espera(700);
+  comprobar(filas(d) === 2 && /Componente:/.test(d.querySelector("main").textContent), "el filtro por componente se aplica y se muestra como chip");
+
   console.log(`\n${ok} OK, ${fallas} FALLA`);
   process.exit(fallas ? 1 : 0);
 })();
