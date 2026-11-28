@@ -46,12 +46,47 @@ GRANT SELECT, INSERT ON alertas_enviadas TO ti_dashboard;
 
 COMMIT;
 
--- Lista oficial: lo que sale del agente. Si el agente no ha corrido con exito en los ultimos 3 dias,
--- la lista oficial es la del filtro determinista (el flujo no se queda sin avisar).
+-- P0.3: autoridad de prioridad. La prioridad oficial sale SOLO de evaluaciones deterministas
+-- (ejecucion_id IS NULL; ck_determinista garantiza final = LEAST(base, piso)). Una evaluacion con
+-- ejecucion_id (agente) nunca fija prioridad_final, SLA, no_aplica ni inclusion en KPIs/Slack.
+-- Mismas columnas y orden que antes: CREATE OR REPLACE no rompe v_lista_oficial ni la API.
+BEGIN;
+
+CREATE OR REPLACE VIEW v_hallazgos_tablero WITH (security_invoker = true) AS
+SELECT h.tenant_id, h.id AS hallazgo_id, h.cve, h.estado, e.es_cerrado, h.detectado_en,
+       a.id AS activo_id, a.codigo AS activo_codigo, a.nombre AS activo, a.criticidad,
+       a.dominio_negocio, a.dueno_id,
+       d.id AS despliegue_id, d.ambiente, d.expuesto_internet,
+       p.vendor, p.nombre AS producto, c.version,
+       ev.prioridad_final, ev.puntaje_riesgo, ev.evaluado_en,
+       EXISTS (SELECT 1 FROM evaluacion_senales s
+                WHERE s.evaluacion_id = ev.id AND s.tipo = 'motivo_revision') AS requiere_revision_humana,
+       (k.cve IS NOT NULL) AS en_kev,
+       ep.puntaje AS epss,
+       LEAST((h.detectado_en::date + sla.dias), k.fecha_limite) AS fecha_limite
+  FROM hallazgos h
+  JOIN estados_hallazgo e ON e.codigo = h.estado
+  JOIN componentes c ON c.tenant_id = h.tenant_id AND c.id = h.componente_id
+  JOIN productos   p ON p.tenant_id = c.producto_tenant_id AND p.id = c.producto_id
+  JOIN despliegues d ON d.tenant_id = c.tenant_id AND d.id = c.despliegue_id
+  JOIN activos     a ON a.tenant_id = d.tenant_id AND a.id = d.activo_id
+  LEFT JOIN LATERAL (
+        SELECT x.* FROM evaluaciones x
+         WHERE x.tenant_id = h.tenant_id AND x.hallazgo_id = h.id
+           AND x.ejecucion_id IS NULL                      -- P0.3: solo determinista
+         ORDER BY x.evaluado_en DESC, x.id DESC LIMIT 1) ev ON TRUE
+  LEFT JOIN kev_entradas  k   ON k.cve = h.cve
+  LEFT JOIN epss_vigente  ep  ON ep.cve = h.cve
+  LEFT JOIN politicas_sla sla ON sla.tenant_id = h.tenant_id AND sla.nivel = ev.prioridad_final;
+
+-- Lista oficial = hallazgos abiertos con la prioridad determinista. El agente es una dimension aparte:
+-- evaluado_por_agente y agente_activo son informativos y no filtran ni cuentan nada oficial.
 GRANT SELECT ON ejecuciones_agente TO ti_dashboard;
 CREATE OR REPLACE VIEW v_lista_oficial WITH (security_invoker = true) AS
 SELECT v.*,
-       (ev.ejecucion_id IS NOT NULL) AS evaluado_por_agente,
+       EXISTS (SELECT 1 FROM evaluaciones ea
+                WHERE ea.tenant_id = v.tenant_id AND ea.hallazgo_id = v.hallazgo_id
+                  AND ea.ejecucion_id IS NOT NULL) AS evaluado_por_agente,
        EXISTS (SELECT 1 FROM evaluacion_senales s
                 WHERE s.evaluacion_id = ev.id AND s.codigo = 'no_aplica') AS no_aplica,
        EXISTS (SELECT 1 FROM ejecuciones_agente x
@@ -59,7 +94,15 @@ SELECT v.*,
                   AND x.finalizada_en > now() - interval '3 days') AS agente_activo
   FROM v_hallazgos_tablero v
   LEFT JOIN LATERAL (
-        SELECT e.id, e.ejecucion_id FROM evaluaciones e
+        SELECT e.id FROM evaluaciones e
          WHERE e.tenant_id = v.tenant_id AND e.hallazgo_id = v.hallazgo_id
+           AND e.ejecucion_id IS NULL                      -- P0.3: no_aplica solo de la evaluacion determinista
          ORDER BY e.evaluado_en DESC, e.id DESC LIMIT 1) ev ON TRUE;
 GRANT SELECT ON v_lista_oficial TO ti_dashboard;
+
+-- El guard ya no escribe evaluaciones: la asesoria del agente vive en S3 (agente_asesor.py).
+-- Ningun usuario de login es miembro de ti_output_guard (rds_crear_esquema.py); se conserva
+-- INSERT en ejecuciones_agente (bitacora de corridas).
+REVOKE INSERT ON evaluaciones, evaluacion_senales FROM ti_output_guard;
+
+COMMIT;

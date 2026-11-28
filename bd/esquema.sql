@@ -581,6 +581,7 @@ SELECT h.tenant_id, h.id AS hallazgo_id, h.cve, h.estado, e.es_cerrado, h.detect
   LEFT JOIN LATERAL (
         SELECT x.* FROM evaluaciones x
          WHERE x.tenant_id = h.tenant_id AND x.hallazgo_id = h.id
+           AND x.ejecucion_id IS NULL                      -- P0.3: solo determinista (ver bd/api.sql)
          ORDER BY x.evaluado_en DESC, x.id DESC LIMIT 1) ev ON TRUE
   LEFT JOIN kev_entradas  k   ON k.cve = h.cve
   LEFT JOIN epss_vigente  ep  ON ep.cve = h.cve
@@ -725,7 +726,7 @@ GRANT SELECT ON activos, despliegues, despliegue_dependencias, componentes, hall
 
 GRANT SELECT ON activos, despliegues, componentes, hallazgos, configuraciones_agente TO ti_output_guard;
 GRANT INSERT (tenant_id, componente_id, cve, metodo_deteccion) ON hallazgos TO ti_output_guard;
-GRANT INSERT ON ejecuciones_agente, evaluaciones, evaluacion_senales TO ti_output_guard;
+GRANT INSERT ON ejecuciones_agente TO ti_output_guard;   -- P0.3: sin INSERT en evaluaciones/evaluacion_senales
 
 GRANT SELECT ON activos, despliegues, componentes, hallazgos, evaluaciones, decisiones,
                 v_hallazgos_tablero TO ti_agente_notificacion;
