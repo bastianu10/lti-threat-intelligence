@@ -25,6 +25,9 @@ SENTENCIAS = [
     "GRANT SELECT ON fuentes, niveles_prioridad TO ti_panel_alta",          # catalogos de solo lectura usados por FKs/CHECKs
     "GRANT SELECT ON usuarios, equipos, activos TO ti_panel_alta",          # validar dueno/equipo y evitar codigos duplicados
     "GRANT INSERT ON activos TO ti_panel_alta",                             # la unica escritura; RLS p_tenant aplica WITH CHECK
+    # La RLS de activos (y de usuarios/equipos) evalua tenant_actual() en cada consulta: hay que poder ejecutarla.
+    "GRANT EXECUTE ON FUNCTION tenant_actual() TO ti_panel_alta",
+    "GRANT EXECUTE ON FUNCTION catalogo_global() TO ti_panel_alta",
     # Usuario de conexion con autenticacion IAM (sin contrasena en la Lambda; token de 15 min).
     "DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname='u_panel_alta') "
     "THEN CREATE ROLE u_panel_alta LOGIN; END IF; END $$",
@@ -45,10 +48,11 @@ def main():
     puede = con.run("""
         SELECT has_table_privilege('ti_panel_alta','activos','INSERT') AS ins,
                has_table_privilege('ti_panel_alta','activos','UPDATE') AS upd,
-               has_table_privilege('ti_panel_alta','hallazgos','SELECT') AS lee_hallazgos""")[0]
+               has_table_privilege('ti_panel_alta','hallazgos','SELECT') AS lee_hallazgos,
+               has_function_privilege('ti_panel_alta','tenant_actual()','EXECUTE') AS ejec_tenant""")[0]
     print(f"Listo: ti_panel_alta y u_panel_alta creados. "
           f"INSERT activos={puede[0]} (debe ser True), UPDATE activos={puede[1]} (debe ser False), "
-          f"SELECT hallazgos={puede[2]} (debe ser False).")
+          f"SELECT hallazgos={puede[2]} (debe ser False), EXECUTE tenant_actual={puede[3]} (debe ser True).")
     print("Siguiente: desplegar.sh (IAM rds-db:connect para u_panel_alta) y subir_panel.sh.")
     con.close()
 
