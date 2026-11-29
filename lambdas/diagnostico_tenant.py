@@ -55,11 +55,9 @@ def alta_activos(con):
         ("row_security on", "SET row_security = on"),       # una seccion anterior la apaga para el maestro
         ("SET ROLE", "SET ROLE u_panel_alta"),
         ("tenant", "SELECT set_config('app.tenant_id', '" + TENANT_LYFT + "', false)"),
-        ("codigo repetido?", "SELECT count(*) FROM activos WHERE codigo = 'diag-no-existe'"),
-        ("activos visibles", "SELECT count(*) FROM activos"),
-        ("usuarios visibles", "SELECT count(*) FROM usuarios"),
-        ("equipos visibles", "SELECT count(*) FROM equipos"),
-        ("EXPLAIN INSERT", "EXPLAIN INSERT INTO activos (tenant_id, codigo, nombre, tipo, capa, dominio_negocio, criticidad, "
+        # Los conteos de filas no sirven aqui: con SET ROLE, tenant_actual() evalua el session_user del maestro
+        # (no autorizado en SEC-01) y daria 0. La visibilidad real se infiere de la autorizacion de arriba.
+        ("EXPLAIN INSERT (permisos y politicas)", "EXPLAIN INSERT INTO activos (tenant_id, codigo, nombre, tipo, capa, dominio_negocio, criticidad, "
                            "clasificacion_informacion, dueno_id, equipo_id, descripcion) "
                            "SELECT CAST('" + TENANT_LYFT + "' AS uuid), 'diag-no-existe', 'x', 'otro', NULL, 'x', 3, 'interna', "
                            "(SELECT id FROM usuarios LIMIT 1), NULL, NULL"),
@@ -67,7 +65,7 @@ def alta_activos(con):
     for etq, sql in pasos:
         try:
             r = con.run(sql)
-            print(f"  {etq}: OK" + (f" -> {r[0][0]}" if r and etq not in ('EXPLAIN INSERT',) else ""))
+            print(f"  {etq}: OK" + (f" -> {r[0][0]}" if r and not etq.startswith('EXPLAIN') else ""))
         except Exception as e:
             print(f"  {etq}: FALLA {getattr(e, 'args', [''])[0] if e.args else type(e).__name__}"[:240])
             try:
