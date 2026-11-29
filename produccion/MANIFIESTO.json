@@ -32,8 +32,8 @@
       "carpeta": "produccion/lti-motor-contextual-shadow"
     },
     "lti-notificador-rds": {
-      "sha": "aLWQN2/OQdTbBArjroFMG4B0SoIW0M/gU+Ku5cHtyF0=",
-      "modificada": "2026-11-23T04:09:42.000+0000",
+      "sha": "9U44OBNbrwG3Tm7knMGJMpSuzOKnwjPc+s45U02IfRI=",
+      "modificada": "2026-11-29T00:03:19+00:00",
       "handler": "lambda_function.lambda_handler",
       "runtime": "python3.12",
       "vpc": "vpc-0e703037275b8a5fb",
