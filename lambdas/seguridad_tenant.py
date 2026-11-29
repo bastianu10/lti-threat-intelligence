@@ -9,8 +9,10 @@ from lti_db import TENANT_LYFT
 def valor_real(v):
     """Rechaza vacios y textos de plantilla (<...>, …, «Nombre de quien aprueba»): el 29-nov quedaron registrados asi."""
     v = (v or "").strip()
-    return len(v) >= 3 and not re.search(r"[<>…]", v) and v.lower() not in (
-        "nombre de quien aprueba", "quien aprueba", "quién aprueba", "ticket o acta", "sec-xx", "pendiente")
+    t = v.lower()
+    return len(v) >= 3 and not re.search(r"[<>…]", v) and not any(x in t for x in (
+        "quien aprueba", "quién aprueba", "ticket o acta", "sec-xx", "pendiente", "nombre real", "referencia real",
+        "nombre apellido", "ejemplo"))
 
 
 def autorizar(con, rol, motivo, aprobado_por, referencia, tenant=TENANT_LYFT):
