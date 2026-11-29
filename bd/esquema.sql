@@ -34,6 +34,8 @@ BEGIN;
 CREATE OR REPLACE FUNCTION catalogo_global() RETURNS uuid
 LANGUAGE sql IMMUTABLE AS $$ SELECT '00000000-0000-0000-0000-000000000000'::uuid $$;
 
+-- SEC-01: en produccion tenant_actual() es SECURITY DEFINER con lista blanca por usuario (bd/seguridad.sql).
+-- Una instalacion nueva debe aplicar bd/seguridad.sql despues de este archivo.
 CREATE OR REPLACE FUNCTION tenant_actual() RETURNS uuid
 LANGUAGE sql STABLE AS $$
     SELECT nullif(current_setting('app.tenant_id', true), '')::uuid

@@ -16,7 +16,9 @@ Nada mas: no puede leer hallazgos, ni escribir en otras tablas, ni actualizar/bo
 import argparse
 import sys
 
-from lti_db import agregar_argumentos, conectar
+import os
+
+from lti_db import TENANT_LYFT, agregar_argumentos, conectar
 
 SENTENCIAS = [
     # Rol de minimo privilegio (NOLOGIN): solo alta de activos.
@@ -39,12 +41,16 @@ SENTENCIAS = [
 def main():
     ap = argparse.ArgumentParser()
     agregar_argumentos(ap, "lti_app")
+    ap.add_argument("--aprobado-por", default=os.environ.get("RT_APROBADO_POR"),
+                    help="quien aprueba autorizar u_panel_alta en seguridad.rol_tenant (SEC-01)")
+    ap.add_argument("--referencia", default=os.environ.get("RT_REFERENCIA"), help="ticket o acta de la aprobacion")
     args = ap.parse_args()
     con = conectar(args)
     if not con.run("SELECT 1 FROM pg_tables WHERE schemaname='public' AND tablename='activos'"):
         sys.exit("Falta el esquema v3: corre primero rds_crear_esquema.py")
     for s in SENTENCIAS:
         con.run(s)
+    autorizar_tenant(con, args)
     puede = con.run("""
         SELECT has_table_privilege('ti_panel_alta','activos','INSERT') AS ins,
                has_table_privilege('ti_panel_alta','activos','UPDATE') AS upd,
@@ -55,6 +61,32 @@ def main():
           f"SELECT hallazgos={puede[2]} (debe ser False), EXECUTE tenant_actual={puede[3]} (debe ser True).")
     print("Siguiente: desplegar.sh (IAM rds-db:connect para u_panel_alta) y subir_panel.sh.")
     con.close()
+
+
+def autorizar_tenant(con, args):
+    """SEC-01 (en produccion desde el 21-nov, ver bd/seguridad.sql): tenant_actual() solo devuelve el tenant si
+    seguridad.rol_tenant autoriza al usuario de la sesion. Sin esa fila, u_panel_alta no ve usuarios ni equipos y
+    el alta falla con "El duenio elegido no existe". La autorizacion es un registro de gobierno (queda en la bitacora
+    inmutable), asi que exige quien aprueba y una referencia: sin ellos NO se inserta nada y solo se avisa."""
+    if not con.run("SELECT 1 FROM pg_tables WHERE schemaname = 'seguridad' AND tablename = 'rol_tenant'"):
+        print("seguridad.rol_tenant no existe (base sin SEC-01): no hace falta autorizar u_panel_alta.")
+        return
+    if con.run("SELECT 1 FROM seguridad.rol_tenant WHERE rol = 'u_panel_alta' AND tenant_id = CAST(:t AS uuid)",
+               t=TENANT_LYFT):
+        print("u_panel_alta ya esta autorizado para el tenant Lyft en seguridad.rol_tenant.")
+        return
+    aprobado, ref = (args.aprobado_por or "").strip(), (args.referencia or "").strip()
+    if len(aprobado) < 3 or len(ref) < 3:
+        print("AVISO: u_panel_alta NO esta autorizado en seguridad.rol_tenant, asi que el alta de activos no funciona.\n"
+              "       Para autorizarlo: RT_APROBADO_POR='<quien aprueba>' RT_REFERENCIA='<ticket o acta>' bash scripts/migrar.sh")
+        return
+    con.run("BEGIN")
+    con.run("""INSERT INTO seguridad.rol_tenant (rol, tenant_id, referencia, aprobado_por, motivo)
+               VALUES ('u_panel_alta', CAST(:t AS uuid), :ref, :apr,
+                       'Alta de activos desde el panel (P2.1): u_panel_alta solo tiene INSERT en activos y SELECT en usuarios, equipos y activos del tenant')
+               ON CONFLICT (rol, tenant_id) DO NOTHING""", t=TENANT_LYFT, ref=ref, apr=aprobado)
+    con.run("COMMIT")
+    print(f"u_panel_alta autorizado para el tenant Lyft (referencia {ref}, aprobado por {aprobado}); queda en la bitacora.")
 
 
 if __name__ == "__main__":
