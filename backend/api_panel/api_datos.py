@@ -14,6 +14,7 @@ Rutas (API Gateway HTTP, con Cognito delante):
   GET  /api/catalogo           hallazgos abiertos + motor sombra + asesoria (por hallazgo_id), con procedencia
   GET  /api/dependencias?hallazgo=<uuid>  activo, responsables y dependencias a 2 saltos (H + I)
   GET  /api/historial          cohortes por dia de deteccion (R)
+  GET  /api/yo                 la persona de la sesión (por su JWT), para «Mis pendientes»
   GET  /api/decision-opciones?hallazgo=<uuid>  estado, dueño, transiciones que puede aplicar la persona, historial
   POST /api/decisiones         decisión del DUEÑO (u_panel_decision; la base valida dueño, justificación, vencimiento)
   POST /api/retroalimentacion  calificación de una asesoría (útil/parcial/incorrecta + motivos de lista cerrada)
@@ -722,7 +723,7 @@ def catalogo(con, p):
     filas = _q(con, """
         SELECT v.hallazgo_id AS id, v.cve, v.activo_codigo, v.activo, v.criticidad, v.ambiente, v.expuesto_internet,
                v.estado, v.prioridad_final AS prioridad_oficial, v.puntaje_riesgo, v.en_kev, v.epss, v.fecha_limite,
-               v.detectado_en, v.no_aplica, v.dominio_negocio, u.nombre AS dueno,
+               v.detectado_en, v.no_aplica, v.dominio_negocio, u.nombre AS dueno, v.dueno_id,
                v.vendor, v.producto, v.version,
                (SELECT max(c.puntaje_base) FROM cvss_metricas c WHERE c.cve = v.cve) AS cvss
                , e.nombre AS equipo
@@ -1134,7 +1135,13 @@ def retroalimentacion_resumen(con, _p):
             "asesorias_calificadas": _q(con, "SELECT count(DISTINCT (hallazgo_id, corrida_id)) AS n FROM retroalimentacion_asesoria")[0]["n"]}
 
 
-RUTAS_CON_EVENTO = {"decision-opciones": decision_opciones}
+def yo(con, _p, event):
+    """La persona de la sesión (JWT 'sub' -> usuarios.cognito_sub), para la vista «Mis pendientes». None si no está
+    registrada en el inventario."""
+    return {"usuario": _usuario_actual(con, event)}
+
+
+RUTAS_CON_EVENTO = {"decision-opciones": decision_opciones, "yo": yo}
 
 
 RUTAS = {"resumen": resumen, "tendencia": tendencia, "hallazgos": hallazgos, "recursos": recursos,

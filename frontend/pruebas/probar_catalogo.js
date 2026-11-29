@@ -44,19 +44,19 @@ const tarjeta = (d, etq) => { const k = [...d.querySelectorAll(".cat-k")].find(x
   comprobar(tarjeta(d, "Asesorías aceptadas por el guard") === "10" && /10 condicionadas/.test(d.querySelector('[data-id="a_ctx"]').textContent), "A: 10 asesorías, 10 condicionadas");
   comprobar(tarjeta(d, "Aprobaciones del dueño") === "—" && /sin flujo de aprobación/.test(d.querySelector('[data-id="a_ctx"]').textContent), "A: aprobaciones sin flujo, no se inventa un número");
   const enlaceCrit = d.querySelector('[data-id="k_crit"] a.btn');
-  comprobar(!!enlaceCrit && enlaceCrit.getAttribute("href") === "#hallazgos?of=1&na=0", "la tarjeta «Críticas abiertas» enlaza a su conjunto exacto");
+  comprobar(!!enlaceCrit && enlaceCrit.getAttribute("href") === "#revisar?of=1&na=0", "la tarjeta «Críticas abiertas» enlaza a su conjunto exacto");
   comprobar(errores.length === 0, "sin errores de JavaScript" + (errores.length ? ": " + errores.join(" | ") : ""));
 
   console.log("== 2. C: cola de investigación y filtros (cada KPI abre su conjunto exacto)");
-  const casos = [["#hallazgos", 10], ["#hallazgos?cambio=baja", 2], ["#hallazgos?cambio=sube", 1], ["#hallazgos?of=4", 1],
+  const casos = [["#revisar?vista=todos", 10], ["#revisar", 4], ["#hallazgos?vista=cambio", 3], ["#revisar?vista=sin_asesoria", 0], ["#hallazgos?cambio=baja", 2], ["#hallazgos?cambio=sube", 1], ["#hallazgos?of=4", 1],
     ["#hallazgos?mo=2", 0], ["#hallazgos?mo=3", 7], ["#hallazgos?of=1", 3], ["#hallazgos?ev=kev.sin_verificar", 10],
     ["#hallazgos?ap=sin_confirmar", 10], ["#hallazgos?rec=escalar", 2], ["#hallazgos?rev=1", 10], ["#hallazgos?kev=1&na=0", 2]];
   for (const [h, n] of casos) {
     ({ w, d, errores } = cargar(base, h)); await espera(700);
     comprobar(filas(d) === n && errores.length === 0, `${h} → ${n} hallazgos (${filas(d)})`);
   }
-  ({ w, d, errores } = cargar(base, "#hallazgos")); await espera(700);
-  comprobar(/10<\/b> hallazgos de 10 abiertos · 10 CVE únicas/.test(d.querySelector(".cat-cnt").innerHTML), "C muestra unidad y denominador (hallazgos, CVE, activos)");
+  ({ w, d, errores } = cargar(base, "#revisar?vista=todos")); await espera(700);
+  comprobar(/10<\/b> hallazgos en «Todos abiertos» · 10 abiertos en total · 10 CVE únicas/.test(d.querySelector(".cat-cnt").innerHTML), "C muestra unidad y denominador (hallazgos, CVE, activos)");
   const s = d.querySelector('[data-f="cambio"]'); s.value = "baja"; s.dispatchEvent(new w.Event("change")); await espera(50);
   comprobar(filas(d) === 2 && /cambio=baja/.test(w.location.hash), "cambiar un filtro actualiza la tabla y la URL");
   d.querySelector("#cat-cuerpo tbody tr").click(); await espera(500);
@@ -123,7 +123,7 @@ const tarjeta = (d, etq) => { const k = [...d.querySelectorAll(".cat-k")].find(x
   comprobar(dep && (dep.textContent.match(/Sin definir/g) || []).length === 3, "I: dueño del riesgo, implementador y revisor quedan «Sin definir»");
   comprobar(dep && /Dependen de este activo/.test(dep.textContent) && /auth-oidc/.test(dep.textContent) && /redis-sessions/.test(dep.textContent), "H: dependencias en ambas direcciones");
   comprobar(dep && dep.querySelectorAll(".dep-2").length === 1 && /no prueba que el hallazgo lo afecte/.test(dep.textContent), "H: distingue 2 saltos y aclara que no es impacto demostrado");
-  comprobar([...d.getElementById("ase").querySelectorAll("button")].filter(b => !b.closest("#ase-hitl")).length === 1, "fuera de decisión/calificación, el único botón es Cerrar");
+  comprobar([...d.getElementById("ase").querySelectorAll("button")].filter(b => !b.closest("#ase-hitl")).every(b => b.id === "ase-x" || b.getAttribute("role") === "tab" || b.hasAttribute("data-nav")), "fuera de decisión/calificación solo hay botones de cerrar, pestañas o navegación");
   ({ w, d, errores } = cargar(base, "#panel")); await espera(1500);
   const R = d.querySelector('[data-id="r_hist"]');
   comprobar(!!R && /Historia insuficiente/.test(R.textContent) && R.querySelectorAll("tbody tr").length === 3, "R: cohortes con aviso de historia insuficiente");
@@ -168,6 +168,31 @@ const tarjeta = (d, etq) => { const k = [...d.querySelectorAll(".cat-k")].find(x
   const hostilHist = base.replace('historial:[],mis_calificaciones', 'historial:[{estado_anterior:"pendiente_aprobacion_dueno",estado_nuevo:"confirmado",decidido_en:"2026-11-28T10:00:00Z",justificacion:"<img src=x onerror=window.__xss=3>",vence_en:null,decidido_por:"<b>x</b>"}],mis_calificaciones');
   ({ w, d, errores } = await abrirFicha(hostilHist));
   comprobar(!d.querySelector("#ase-hitl img, #ase-hitl b b") && !w.__xss, "el historial escapa justificación y nombres");
+
+  console.log("== 8. Navegación para revisar: listas, pestañas de la ficha, J/K y rutas anteriores");
+  ({ w, d, errores } = cargar(base, "#revisar")); await espera(800);
+  const vistas = [...d.querySelectorAll(".vista")].map(v => v.textContent.replace(/\s+/g, " ").trim());
+  comprobar(JSON.stringify(vistas) === JSON.stringify(["Mis hallazgos 4", "Todos abiertos 10", "Cambió de clasificación 3", "Piden revisión humana 10", "Sin asesoría 0", "Decisiones recientes 4"]), "listas con su conteo: " + vistas.join(" | "));
+  comprobar(d.querySelector(".vista.on").textContent.startsWith("Mis hallazgos") && !d.querySelector("details.cat-mas").open, "por defecto: mis hallazgos y filtros plegados");
+  d.querySelector("#cat-cuerpo tbody tr").click(); await espera(900);
+  const tabs = [...d.querySelectorAll("#ase [role=tab]")].map(t => t.textContent);
+  comprobar(JSON.stringify(tabs) === '["Decidir","Asesoría","Contexto"]' && !d.getElementById("ase-pan-decidir").hidden && d.getElementById("ase-pan-asesoria").hidden, "la ficha abre en «Decidir» con 3 pestañas");
+  comprobar(/Recomendación de urgencia/.test(d.getElementById("ase-pan-decidir").textContent) && !!d.querySelector("#ase-pan-decidir #dec-f") && /Por qué tiene esta prioridad/.test(d.getElementById("ase-pan-asesoria").textContent) && /Reglas y factores del motor/.test(d.getElementById("ase-pan-contexto").textContent), "cada pestaña tiene lo suyo (decisión primero)");
+  comprobar(/1 de 4/.test(d.querySelector(".ase-nav").textContent) && d.querySelector('[data-nav="-1"]').disabled, "navegación: 1 de 4, sin anterior");
+  d.querySelector('[data-tab="contexto"]').click();
+  d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "j", bubbles: true })); await espera(900);
+  comprobar(/2 de 4/.test(d.querySelector(".ase-nav").textContent) && d.getElementById("ase-t").textContent === "CVE-2026-27733", "J pasa al siguiente hallazgo de la lista");
+  comprobar(!d.getElementById("ase-pan-contexto").hidden, "al avanzar se conserva la pestaña elegida");
+  d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "k", bubbles: true })); await espera(900);
+  comprobar(/1 de 4/.test(d.querySelector(".ase-nav").textContent), "K vuelve al anterior");
+  ({ w, d, errores } = cargar(base, "#bandeja")); await espera(800);
+  comprobar(d.querySelector(".vista.on").textContent.startsWith("Decisiones recientes") && d.querySelectorAll("#cat-cuerpo tbody tr").length === 4, "#bandeja (ruta anterior) abre «Decisiones recientes»");
+  ({ w, d, errores } = cargar(base, "#configuracion")); await espera(800);
+  comprobar(d.querySelector("#nav-ajustes").getAttribute("aria-current") === "page" && d.querySelector("#subnav [aria-current=page]").textContent === "Fuentes y alertas" && /Usuarios/.test(d.getElementById("subnav").textContent), "#configuracion abre Ajustes › Fuentes y alertas (la demo es administradora: ve «Usuarios»)");
+  ({ w, d, errores } = cargar(base, "#transiciones")); await espera(800);
+  comprobar(d.querySelector("#subnav [aria-current=page]").textContent === "Transiciones de prioridad" && /Matriz de transición/.test(d.getElementById("main").textContent), "#transiciones abre Seguimiento › Transiciones");
+  comprobar([...d.querySelectorAll(".nav a")].map(a => a.textContent).join(",") === "Panel,Revisar,Seguimiento,Reporte,Ajustes", "el menú tiene 5 entradas");
+  comprobar(errores.length === 0, "sin errores de JavaScript" + (errores.length ? ": " + errores.join(" | ") : ""));
 
   console.log(`\n${ok} OK, ${fallas} FALLA`);
   process.exit(fallas ? 1 : 0);

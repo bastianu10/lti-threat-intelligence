@@ -104,6 +104,16 @@ class Decision(Base):
         self.assertEqual(self.insert(), [])
 
 
+class Yo(Base):
+    def test_yo_desde_el_token(self):
+        r = A.handler(evento(ruta="/api/yo"), None)
+        self.assertEqual((r["statusCode"], json.loads(r["body"])["usuario"]["id"]), (200, YO))
+
+    def test_yo_sin_token_valido(self):
+        r = A.handler(evento(sub="no-es-uuid", ruta="/api/yo"), None)
+        self.assertIsNone(json.loads(r["body"])["usuario"])
+
+
 class Calificacion(Base):
     def cuerpo(self, **kw):
         c = {"hallazgo_id": H, "corrida_id": C, "calificacion": "parcial", "motivos": ["plan_accionable", "datos_desactualizados"]}
