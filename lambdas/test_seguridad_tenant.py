@@ -44,6 +44,12 @@ class Autorizar(unittest.TestCase):
         (kw,) = c.inserts()
         self.assertEqual((kw["r"], kw["apr"], kw["ref"]), ("u_panel_decision", "Ana López", "SEC-02"))
 
+    def test_textos_de_plantilla_no_se_registran(self):
+        for apr, ref in (("<quién aprueba>", "<ticket o acta>"), ("Nombre de quien aprueba", "SEC-02"), ("Ana López", "…")):
+            c = Con()
+            self.assertEqual(S.autorizar(c, "u_panel_decision", "motivo suficiente", apr, ref), "sin_aprobacion")
+            self.assertEqual(c.inserts(), [])
+
     def test_ya_autorizado_no_repite(self):
         c = Con(ya=True)
         self.assertEqual(S.autorizar(c, "u_panel_alta", "motivo suficiente", "Ana López", "SEC-02"), "ya")

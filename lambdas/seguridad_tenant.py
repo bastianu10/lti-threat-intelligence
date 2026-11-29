@@ -1,7 +1,16 @@
 """SEC-01 (ver bd/seguridad.sql): tenant_actual() solo devuelve el tenant si seguridad.rol_tenant autoriza al usuario
 de la sesion. Autorizar un usuario nuevo es un registro de gobierno (queda en una bitacora inmutable): exige quien
 aprueba y una referencia. Sin ellos NO se inserta nada y solo se avisa."""
+import re
+
 from lti_db import TENANT_LYFT
+
+
+def valor_real(v):
+    """Rechaza vacios y textos de plantilla (<...>, …, «Nombre de quien aprueba»): el 29-nov quedaron registrados asi."""
+    v = (v or "").strip()
+    return len(v) >= 3 and not re.search(r"[<>…]", v) and v.lower() not in (
+        "nombre de quien aprueba", "quien aprueba", "quién aprueba", "ticket o acta", "sec-xx", "pendiente")
 
 
 def autorizar(con, rol, motivo, aprobado_por, referencia, tenant=TENANT_LYFT):
@@ -13,7 +22,7 @@ def autorizar(con, rol, motivo, aprobado_por, referencia, tenant=TENANT_LYFT):
         print(f"{rol} ya esta autorizado para el tenant en seguridad.rol_tenant.")
         return "ya"
     aprobado, ref = (aprobado_por or "").strip(), (referencia or "").strip()
-    if len(aprobado) < 3 or len(ref) < 3:
+    if not valor_real(aprobado) or not valor_real(ref):
         print(f"AVISO: {rol} NO esta autorizado en seguridad.rol_tenant: con su sesion no vera datos del tenant.\n"
               f"       Para autorizarlo: RT_APROBADO_POR='<quien aprueba>' RT_REFERENCIA='<ticket o acta>' bash scripts/migrar.sh")
         return "sin_aprobacion"
