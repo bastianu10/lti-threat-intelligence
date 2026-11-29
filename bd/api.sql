@@ -42,7 +42,7 @@ ALTER TABLE alertas_enviadas FORCE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS p_tenant ON alertas_enviadas;
 CREATE POLICY p_tenant ON alertas_enviadas USING (tenant_id = tenant_actual())
     WITH CHECK (tenant_id = tenant_actual());
-GRANT SELECT, INSERT ON alertas_enviadas TO ti_dashboard;
+GRANT SELECT ON alertas_enviadas TO ti_dashboard;   -- P0.8: solo lectura (ver REVOKE al final)
 
 COMMIT;
 
@@ -114,4 +114,7 @@ COMMIT;
 -- tambien los privilegios por columna; es seguro repetirlo.
 BEGIN;
 REVOKE INSERT ON decisiones FROM ti_dashboard;
+-- alertas_enviadas solo la escribia la accion 'marcar' de api_datos, que ningun flujo invocaba y ya no existe
+-- (los avisos los registra lti-notificador-rds en su tabla 'notificaciones'). Se conserva la tabla (historial).
+REVOKE INSERT ON alertas_enviadas FROM ti_dashboard;
 COMMIT;

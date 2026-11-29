@@ -39,7 +39,7 @@ def main():
 
 
 def escrituras_dashboard(con):
-    """P0.8: el rol del panel (ti_dashboard) solo deberia escribir metricas_diarias (snapshot) y alertas_enviadas."""
+    """P0.8: el rol del panel (ti_dashboard) solo deberia escribir metricas_diarias (la foto diaria del snapshot)."""
     print("P0.8 escrituras de ti_dashboard:")
     t = con.run("""SELECT table_name, string_agg(privilege_type, ',' ORDER BY privilege_type)
                       FROM information_schema.role_table_grants

@@ -463,6 +463,11 @@ def _agente_de(bucket, indice, hid):
             "consecuencia": _t(esc_.get("consecuencia_negocio"), 220) if isinstance(esc_, dict) else None}
 
 
+def _min_nivel(a, b):
+    """El nivel mas urgente de dos (1 = P1). None = sin prioridad: no se compara ni se imputa."""
+    return b if a is None else a if b is None else min(a, b)
+
+
 def reporte_semanal(con, _p):
     hoy = _q(con, "SELECT current_date AS d")[0]["d"]
     desde = hoy - datetime.timedelta(days=6)
@@ -537,7 +542,7 @@ def reporte_semanal(con, _p):
         if proc:
             p = procesos.setdefault(proc, {"proceso": proc, "prioridad": x["nivel"], "cves": 0, "kev": False,
                                            "vencido": False, "escalar": 0, "consecuencia": cons})
-            p["prioridad"] = min(p["prioridad"], x["nivel"])
+            p["prioridad"] = _min_nivel(p["prioridad"], x["nivel"])
             p["cves"] += 1
             p["kev"] = p["kev"] or x["kev"]
             p["vencido"] = p["vencido"] or (dias is not None and dias < 0)
@@ -558,7 +563,8 @@ def reporte_semanal(con, _p):
                 "produccion": sum(1 for f in filas if f["en_kev"] and f["ambiente"] == "produccion")},
         "movimiento": {"nuevos": int(mov["nuevos"]), "cerrados": int(mov["cerrados"]), "reabiertos": int(mov["reabiertos"])},
         "top": top,
-        "procesos": sorted(procesos.values(), key=lambda p: (p["prioridad"], not p["kev"], -p["cves"]))[:6],
+        "procesos": sorted(procesos.values(),
+                           key=lambda p: (p["prioridad"] is None, p["prioridad"] or 0, not p["kev"], -p["cves"]))[:6],
         "decisiones_pendientes": sum(1 for f in filas if f["estado"] == "pendiente_aprobacion_dueno"),
         "agente": agente,
     }
@@ -967,19 +973,11 @@ RUTAS = {"resumen": resumen, "tendencia": tendencia, "hallazgos": hallazgos, "re
          "dependencias": dependencias, "historial": historial}
 
 
-NIVEL = {"critica": 1, "alta": 2, "media": 3, "baja": 4}
-ICONO = {1: "🔴", 2: "🟠", 3: "🟡", 4: "🟢"}
-SIN_ICONO = "⚪"
-ETIQ = {1: "Crítica", 2: "Alta", 3: "Media", 4: "Baja"}
-PLURAL = {1: "críticas", 2: "altas", 3: "medias", 4: "bajas"}
-SINGULAR = {1: "crítica", 2: "alta", 3: "media", 4: "baja"}
-MESES = ("ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic")
+# Lista oficial y orden comunes (reporte semanal). Los avisos de Slack los arma lti-notificador-rds
+# (produccion/), no esta Lambda: aqui ya no hay alerta/resumen_diario/marcar (P0.1, 28-nov).
 # P0.3: la lista oficial no excluye hallazgos por estado del agente; el agente es una dimension separada.
 OFICIAL = "NOT v.es_cerrado AND NOT v.no_aplica"
-
-
-def _fecha(d):
-    return f"{d.day} {MESES[d.month - 1]}" if d else None
+ORDEN = "ORDER BY v.prioridad_final NULLS LAST, v.puntaje_riesgo DESC NULLS LAST, v.epss DESC NULLS LAST, v.cve LIMIT 500"
 
 
 def _por_cve(filas):
@@ -1003,117 +1001,6 @@ def _por_cve(filas):
     return sorted(g.values(), key=lambda x: (x["nivel"] is None, x["nivel"] or 0, -x["riesgo"], x["cve"]))
 
 
-def _bloque(x):
-    n = len(x["activos"])
-    sis = ", ".join(x["activos"][:4]) + (f" y {n - 4} más" if n > 4 else "")
-    por_que = []
-    if x["kev"]:
-        por_que.append("⚠️ Ya la están explotando en ataques reales (lista CISA KEV)")
-    if x["internet"]:
-        por_que.append("🌐 Es alcanzable desde internet")
-    if x["epss"] is not None and float(x["epss"]) >= 0.3:
-        por_que.append(f"📈 Probabilidad de ataque en 30 días: {round(float(x['epss']) * 100)}%")
-    if x["cvss"] is not None:
-        por_que.append(f"Gravedad técnica: {float(x['cvss']):.1f} de 10".replace(".", ","))
-    etiqueta = f"prioridad {ETIQ[x['nivel']].lower()}" if x["nivel"] else "sin prioridad asignada"
-    lineas = [f"{ICONO.get(x['nivel'], SIN_ICONO)} *{x['cve']}* · {etiqueta}",
-              f"> *Afecta a {n} sistema{'s' if n != 1 else ''}:* {sis}"]
-    lineas += [f"> {t}" for t in por_que]
-    if x["plazo"]:
-        lineas.append(f"> ⏰ Plazo para corregir: *{_fecha(x['plazo'])}*")
-    return "\n".join(lineas)
-
-
-def _cuenta(filas):
-    c = {k: sum(1 for f in filas if f["prioridad_final"] == k) for k in (1, 2, 3, 4)}
-    c["sin_prioridad"] = sum(1 for f in filas if f["prioridad_final"] is None)
-    return c
-
-
-def _semaforo(c):
-    partes = [f"{ICONO[k]} {c[k]} {SINGULAR[k] if c[k] == 1 else PLURAL[k]}" for k in (1, 2, 3, 4) if c[k]]
-    if c.get("sin_prioridad"):
-        partes.append(f"{SIN_ICONO} {c['sin_prioridad']} sin prioridad")
-    return "  ".join(partes) or "Sin hallazgos"
-
-
-CAMPOS = """v.hallazgo_id AS id, v.cve, v.activo_codigo, v.expuesto_internet, v.prioridad_final, v.puntaje_riesgo,
-               v.en_kev, v.epss, v.fecha_limite,
-               (SELECT max(c.puntaje_base) FROM cvss_metricas c WHERE c.cve = v.cve) AS cvss"""
-ORDEN = "ORDER BY v.prioridad_final NULLS LAST, v.puntaje_riesgo DESC NULLS LAST, v.epss DESC NULLS LAST, v.cve LIMIT 500"
-PIE = "_Detalle completo, filtros y estado en el panel de Threat Intelligence._"
-
-
-def alerta(con, cfg):
-    """Mensaje de Slack con lo nuevo de la lista oficial (aun no avisado) que supera los umbrales."""
-    cfg = cfg or {}
-    if not cfg.get("slack"):
-        return {"enviar": False, "motivo": "slack_desactivado"}
-    nivel = NIVEL.get(cfg.get("minPrio"), 4)
-    filas = _q(con, f"""
-        SELECT {CAMPOS} FROM v_lista_oficial v
-         WHERE {OFICIAL}
-           AND NOT EXISTS (SELECT 1 FROM alertas_enviadas a WHERE a.hallazgo_id = v.hallazgo_id)
-           AND (v.prioridad_final <= CAST(:nivel AS integer) OR v.epss >= CAST(:epss AS numeric))
-           AND (NOT CAST(:kev AS boolean) OR v.en_kev)
-         {ORDEN}""", nivel=nivel, epss=float(cfg.get("epss", 0.5)), kev=bool(cfg.get("soloKev")))
-    if not filas:
-        return {"enviar": False, "motivo": "sin_nuevos"}
-    cves = _por_cve(filas)
-    c = _cuenta(filas)
-    peor = cves[0]["nivel"]
-    n = len(cves)
-    titulo = f"{ICONO.get(peor, SIN_ICONO)} Lyft TI · {n} vulnerabilidad{'es' if n != 1 else ''} nueva{'s' if n != 1 else ''} detectada{'s' if n != 1 else ''}"
-    kev = sum(1 for x in cves if x["kev"])
-    cab = [f"*Resumen:* {_semaforo(c)}"]
-    if kev:
-        cab.append(f"⚠️ {kev} de ellas ya se explota{'n' if kev != 1 else ''} en ataques reales: atender primero.")
-    cuerpo = ["", "\n".join(cab), "", "*Lo más urgente*"] + [_bloque(x) + "\n" for x in cves[:5]]
-    if n > 5:
-        cuerpo.append(f"_...y {n - 5} vulnerabilidades más, de menor urgencia._")
-    cuerpo.append(PIE)
-    return {"enviar": True, "title": titulo[:150], "body": "\n".join(cuerpo)[:3000], "ids": [str(f["id"]) for f in filas]}
-
-
-def resumen_diario(con, cfg):
-    """Resumen diario para direccion: estado de toda la lista oficial abierta."""
-    cfg = cfg or {}
-    if not (cfg.get("slack") and cfg.get("resumen")):
-        return {"enviar": False, "motivo": "resumen_desactivado"}
-    filas = _q(con, f"SELECT {CAMPOS} FROM v_lista_oficial v WHERE {OFICIAL} {ORDEN}")
-    if not filas:
-        return {"enviar": True, "title": "🟢 Lyft TI · Resumen diario: sin vulnerabilidades abiertas",
-                "body": "\nNo hay vulnerabilidades abiertas que atender hoy.\n" + PIE, "ids": []}
-    cves = _por_cve(filas)
-    c = _cuenta(filas)
-    sistemas = len({f["activo_codigo"] for f in filas})
-    kev = sum(1 for x in cves if x["kev"])
-    pronto = sum(1 for x in cves if x["plazo"] and x["plazo"] <= datetime.date.today() + datetime.timedelta(days=2))
-    titulo = f"{ICONO.get(cves[0]['nivel'], SIN_ICONO)} Lyft TI · Resumen diario: {len(cves)} vulnerabilidad{'es' if len(cves) != 1 else ''} abierta{'s' if len(cves) != 1 else ''}"
-    cab = [f"*Estado hoy:* {_semaforo(c)}",
-           f"Afectan a {sistemas} sistema{'s' if sistemas != 1 else ''}."]
-    if kev:
-        cab.append(f"⚠️ {kev} ya se explota{'n' if kev != 1 else ''} en ataques reales.")
-    if pronto:
-        cab.append(f"⏰ {pronto} con plazo de corrección en los próximos 2 días.")
-    cuerpo = ["", "\n".join(cab), "", "*Las más urgentes*"] + [_bloque(x) + "\n" for x in cves[:3]]
-    if len(cves) > 3:
-        cuerpo.append(f"_...y {len(cves) - 3} más en el panel._")
-    cuerpo.append(PIE)
-    return {"enviar": True, "title": titulo[:150], "body": "\n".join(cuerpo)[:3000], "ids": []}
-
-
-def marcar(con, ids):
-    ids = [i for i in (ids or []) if isinstance(i, str)]
-    for i in range(0, len(ids), 100):
-        trozo = ids[i:i + 100]
-        params = {f"i{k}": v for k, v in enumerate(trozo)}
-        marcas = ",".join(f"CAST(:i{k} AS uuid)" for k in range(len(trozo)))
-        con.run(f"INSERT INTO alertas_enviadas (tenant_id, hallazgo_id) SELECT CAST(:t AS uuid), x FROM unnest(ARRAY[{marcas}]) AS x "
-                f"ON CONFLICT DO NOTHING", t=TENANT, **params)
-    return {"marcados": len(ids)}
-
-
 def handler(event, context):
     con = None
     try:
@@ -1129,12 +1016,6 @@ def handler(event, context):
             m = snapshot(con)
             print("snapshot", m)
             return {"snapshot": m}
-        if event.get("accion") == "alerta":                        # lo llama Step Functions
-            r = (resumen_diario if event.get("resumen") else alerta)(con, event.get("alertas"))
-            print("alerta", {k: v for k, v in r.items() if k not in ("body", "ids")}, "ids", len(r.get("ids", [])))
-            return r
-        if event.get("accion") == "marcar":
-            return marcar(con, event.get("ids"))
         f = RUTAS.get(ruta)
         if not f:
             return _resp(404, {"error": "ruta desconocida"})
