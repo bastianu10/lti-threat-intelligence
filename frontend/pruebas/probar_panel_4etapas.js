@@ -37,7 +37,7 @@ function conAsesoria(obj) {
     .every(t => panel.textContent.includes(t)), "secciones de la asesoría");
   comprobar(/1 · Cruce/.test(panel.textContent) && /Motor contextual/.test(panel.textContent), "distingue la prioridad del panel (cruce) y la del motor");
   comprobar(/Modelo de negocio en borrador/.test(panel.textContent), "avisa que el modelo de negocio es borrador");
-  comprobar(panel.querySelectorAll("button").length === 1, "sin acciones: el único botón es Cerrar");
+  comprobar([...panel.querySelectorAll("button")].filter(b => !b.closest("#ase-hitl")).length === 1, "fuera de decisión/calificación, el único botón es Cerrar");
   comprobar(d.activeElement && d.activeElement.id === "ase-x", "el foco pasa al botón Cerrar");
   d.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Escape" })); await espera(50);
   comprobar(!d.getElementById("ase-fondo"), "Escape cierra el panel");

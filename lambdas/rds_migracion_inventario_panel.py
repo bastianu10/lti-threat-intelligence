@@ -18,7 +18,8 @@ import sys
 
 import os
 
-from lti_db import TENANT_LYFT, agregar_argumentos, conectar
+from lti_db import agregar_argumentos, conectar
+from seguridad_tenant import autorizar
 
 SENTENCIAS = [
     # Rol de minimo privilegio (NOLOGIN): solo alta de activos.
@@ -64,29 +65,10 @@ def main():
 
 
 def autorizar_tenant(con, args):
-    """SEC-01 (en produccion desde el 21-nov, ver bd/seguridad.sql): tenant_actual() solo devuelve el tenant si
-    seguridad.rol_tenant autoriza al usuario de la sesion. Sin esa fila, u_panel_alta no ve usuarios ni equipos y
-    el alta falla con "El duenio elegido no existe". La autorizacion es un registro de gobierno (queda en la bitacora
-    inmutable), asi que exige quien aprueba y una referencia: sin ellos NO se inserta nada y solo se avisa."""
-    if not con.run("SELECT 1 FROM pg_tables WHERE schemaname = 'seguridad' AND tablename = 'rol_tenant'"):
-        print("seguridad.rol_tenant no existe (base sin SEC-01): no hace falta autorizar u_panel_alta.")
-        return
-    if con.run("SELECT 1 FROM seguridad.rol_tenant WHERE rol = 'u_panel_alta' AND tenant_id = CAST(:t AS uuid)",
-               t=TENANT_LYFT):
-        print("u_panel_alta ya esta autorizado para el tenant Lyft en seguridad.rol_tenant.")
-        return
-    aprobado, ref = (args.aprobado_por or "").strip(), (args.referencia or "").strip()
-    if len(aprobado) < 3 or len(ref) < 3:
-        print("AVISO: u_panel_alta NO esta autorizado en seguridad.rol_tenant, asi que el alta de activos no funciona.\n"
-              "       Para autorizarlo: RT_APROBADO_POR='<quien aprueba>' RT_REFERENCIA='<ticket o acta>' bash scripts/migrar.sh")
-        return
-    con.run("BEGIN")
-    con.run("""INSERT INTO seguridad.rol_tenant (rol, tenant_id, referencia, aprobado_por, motivo)
-               VALUES ('u_panel_alta', CAST(:t AS uuid), :ref, :apr,
-                       'Alta de activos desde el panel (P2.1): u_panel_alta solo tiene INSERT en activos y SELECT en usuarios, equipos y activos del tenant')
-               ON CONFLICT (rol, tenant_id) DO NOTHING""", t=TENANT_LYFT, ref=ref, apr=aprobado)
-    con.run("COMMIT")
-    print(f"u_panel_alta autorizado para el tenant Lyft (referencia {ref}, aprobado por {aprobado}); queda en la bitacora.")
+    """Sin esta fila (SEC-01), u_panel_alta no ve usuarios ni equipos y el alta responde "El duenio elegido no existe"."""
+    return autorizar(con, "u_panel_alta",
+                     "Alta de activos desde el panel (P2.1): u_panel_alta solo tiene INSERT en activos y SELECT en "
+                     "usuarios, equipos y activos del tenant", args.aprobado_por, args.referencia)
 
 
 if __name__ == "__main__":

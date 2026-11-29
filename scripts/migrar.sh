@@ -59,7 +59,7 @@ done
 # local es 127.0.0.1 (el tunel SSM ya autentica el canal). rds.force_ssl=1 exige TLS: no se usa --sin-ssl.
 COMUN=(--host 127.0.0.1 --port "$PUERTO_LOCAL" --password "$CLAVE"
        --ca-bundle backend/api_panel/rds-ca-bundle.pem --sin-verificar-hostname)
-for mig in rds_migracion_api.py rds_migracion_inventario_panel.py; do
+for mig in rds_migracion_api.py rds_migracion_inventario_panel.py rds_migracion_decisiones_panel.py; do
   echo "== $mig =="
   python3 "lambdas/$mig" "${COMUN[@]}"
 done

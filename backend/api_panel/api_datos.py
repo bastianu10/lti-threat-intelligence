@@ -14,6 +14,10 @@ Rutas (API Gateway HTTP, con Cognito delante):
   GET  /api/catalogo           hallazgos abiertos + motor sombra + asesoria (por hallazgo_id), con procedencia
   GET  /api/dependencias?hallazgo=<uuid>  activo, responsables y dependencias a 2 saltos (H + I)
   GET  /api/historial          cohortes por dia de deteccion (R)
+  GET  /api/decision-opciones?hallazgo=<uuid>  estado, dueño, transiciones que puede aplicar la persona, historial
+  POST /api/decisiones         decisión del DUEÑO (u_panel_decision; la base valida dueño, justificación, vencimiento)
+  POST /api/retroalimentacion  calificación de una asesoría (útil/parcial/incorrecta + motivos de lista cerrada)
+  GET  /api/retroalimentacion-resumen  calidad de las asesorías según las personas
   GET  /api/transiciones       matriz 4x4 de prioridad oficial -> motor sombra (solo lectura, 'no comparable' si falta)
   GET  /api/inventario-opciones  duenos, equipos, dominios y enums para el alta de activos (solo lectura)
   POST /api/activos            alta de un activo en el inventario (SOLO admin; escritura acotada con u_panel_alta)
@@ -966,11 +970,178 @@ def crear_activo(event):
                 pass
 
 
+# ---------------------------------------------------------------- HITL: decisión del dueño y calificación de asesorías
+# Lectura con u_dashboard; escritura con u_panel_decision (solo INSERT en decisiones y retroalimentacion_asesoria).
+# La identidad sale del JWT validado por API Gateway (claim 'sub' = usuarios.cognito_sub), nunca del cuerpo. La
+# autoridad es la base: aplicar_decision() exige que sea el dueño del activo, justificación y vencimiento; aquí solo
+# se valida forma y se traducen sus mensajes. No hay texto libre en la calificación: nada llega al modelo.
+USUARIO_DECISION = "u_panel_decision"
+ESTADOS = ("pendiente_aprobacion_dueno", "confirmado", "en_remediacion", "remediado", "falso_positivo", "riesgo_aceptado")
+CALIFICACIONES = ("util", "parcial", "incorrecta")
+MOTIVOS_RETRO = ("explicacion_clara", "plan_accionable", "escenario_correcto", "escenario_incorrecto",
+                 "aplicabilidad_incorrecta", "plan_no_aplicable", "datos_desactualizados", "prioridad_mal_explicada",
+                 "informacion_insuficiente")
+
+
+def _claims(event):
+    return (((event or {}).get("requestContext") or {}).get("authorizer") or {}).get("jwt", {}).get("claims") or {}
+
+
+def _usuario_actual(con, event):
+    sub = str(_claims(event).get("sub") or "").strip().lower()
+    if not RE_UUID.match(sub):
+        return None
+    r = _q(con, "SELECT id, nombre FROM usuarios WHERE cognito_sub = CAST(:s AS uuid) AND activo", s=sub)
+    return r[0] if r else None
+
+
+def _hid(valor):
+    hid = str(valor or "").strip().lower()
+    if not RE_UUID.match(hid):
+        raise ErrorCliente(400, "Identificador de hallazgo invalido")
+    return hid
+
+
+def decision_opciones(con, p, event):
+    hid = _hid(p.get("hallazgo"))
+    h = _q(con, """SELECT v.estado, v.es_cerrado, v.dueno_id, u.nombre AS dueno FROM v_hallazgos_tablero v
+                     LEFT JOIN usuarios u ON u.id = v.dueno_id WHERE v.hallazgo_id = CAST(:h AS uuid)""", h=hid)
+    if not h:
+        raise ErrorCliente(404, "Hallazgo no encontrado")
+    h = h[0]
+    yo = _usuario_actual(con, event)
+    es_dueno = bool(yo and str(yo["id"]) == str(h["dueno_id"]))
+    trans = _q(con, """SELECT hacia, requiere_justificacion, requiere_vencimiento FROM transiciones_estado
+                         WHERE desde = :e AND actor = 'dueno' ORDER BY hacia""", e=h["estado"])
+    historial = _q(con, """SELECT dh.estado_anterior, dh.estado_nuevo, dh.decidido_en, dh.justificacion, dh.vence_en,
+                                coalesce(u.nombre, dh.servicio) AS decidido_por
+                           FROM v_decisiones_historial dh LEFT JOIN usuarios u ON u.id = dh.usuario_id
+                          WHERE dh.hallazgo_id = CAST(:h AS uuid) ORDER BY dh.decidido_en DESC LIMIT 20""", h=hid)
+    try:                                        # la tabla llega con rds_migracion_decisiones_panel.py
+        mias = _q(con, """SELECT corrida_id, calificacion, motivos, creado_en FROM retroalimentacion_asesoria
+                            WHERE hallazgo_id = CAST(:h AS uuid) AND usuario_id = CAST(:u AS uuid)""",
+                  h=hid, u=str(yo["id"])) if yo else []
+        retro_ok = True
+    except Exception as e:
+        print("decision-opciones: retroalimentacion no disponible", type(e).__name__)
+        mias, retro_ok = [], False
+    return {"hallazgo_id": hid, "estado": h["estado"], "cerrado": h["es_cerrado"],
+            "dueno": {"id": h["dueno_id"], "nombre": h["dueno"]}, "usuario": yo, "es_dueno": es_dueno,
+            "transiciones": trans if es_dueno else [], "transiciones_existen": bool(trans),
+            "historial": historial, "mis_calificaciones": mias, "retroalimentacion_disponible": retro_ok,
+            "motivos": list(MOTIVOS_RETRO)}
+
+
+def _error_bd(e):
+    """Traduce errores de la base: los RAISE de aplicar_decision() son mensajes de negocio (se muestran tal cual)."""
+    info = e.args[0] if e.args and isinstance(e.args[0], dict) else {}
+    codigo, msj = info.get("C"), str(info.get("M") or "")[:300]
+    if codigo == "P0001":
+        return ErrorCliente(409, msj)
+    if codigo == "23505":
+        return ErrorCliente(409, "Ya registraste esta calificación para esta asesoría")
+    if codigo in ("23514", "22P02", "22007", "22008"):
+        return ErrorCliente(400, "Datos inválidos")
+    return None
+
+
+def _escribir(event, sql, **params):
+    """INSERT con u_panel_decision y app.usuario_id de la persona autenticada. Sin RETURNING (no puede leer)."""
+    lectura = _con()
+    try:
+        yo = _usuario_actual(lectura, event)
+    finally:
+        lectura.close()
+    if not yo:
+        raise ErrorCliente(403, "Tu cuenta no está registrada como usuario del inventario")
+    con = None
+    try:
+        con = _con(USUARIO_DECISION)
+        con.run("BEGIN")
+        con.run("SELECT set_config('app.usuario_id', :u, true)", u=str(yo["id"]))
+        con.run(sql, t=TENANT, **params)
+        con.run("COMMIT")
+        return yo
+    except ErrorCliente:
+        raise
+    except Exception as e:
+        err = _error_bd(e)
+        if err:
+            raise err
+        raise
+    finally:
+        if con is not None:
+            try:
+                con.close()
+            except Exception:
+                pass
+
+
+def crear_decision(event):
+    d = _cuerpo(event)
+    hid = _hid(d.get("hallazgo_id"))
+    estado = d.get("estado_nuevo")
+    if estado not in ESTADOS:
+        raise ErrorCliente(400, "Estado inválido")
+    just = _texto(d.get("justificacion"), 2000) or None
+    vence = d.get("vence_en") or None
+    if vence is not None:
+        try:
+            vence = datetime.date.fromisoformat(str(vence)).isoformat()
+        except ValueError:
+            raise ErrorCliente(400, "Fecha de vencimiento inválida (AAAA-MM-DD)")
+    yo = _escribir(event, """INSERT INTO decisiones (tenant_id, hallazgo_id, estado_nuevo, justificacion, vence_en)
+                               VALUES (CAST(:t AS uuid), CAST(:h AS uuid), :e, :j, CAST(:v AS date))""",
+                   h=hid, e=estado, j=just, v=vence)
+    print("decision", {"hallazgo": hid, "estado_nuevo": estado, "usuario": str(yo["id"])})
+    return {"ok": True, "hallazgo_id": hid, "estado_nuevo": estado}
+
+
+def crear_retroalimentacion(event):
+    d = _cuerpo(event)
+    hid = _hid(d.get("hallazgo_id"))
+    corrida = str(d.get("corrida_id") or "").strip().lower()
+    if not RE_UUID.match(corrida):
+        raise ErrorCliente(400, "Corrida inválida")
+    cal = d.get("calificacion")
+    if cal not in CALIFICACIONES:
+        raise ErrorCliente(400, "Calificación inválida")
+    motivos = d.get("motivos") or []
+    if not isinstance(motivos, list) or len(motivos) > len(MOTIVOS_RETRO) or any(m not in MOTIVOS_RETRO for m in motivos):
+        raise ErrorCliente(400, "Motivos inválidos")
+    bucket = os.environ.get("BUCKET_CURADA")
+    if bucket:                                  # solo se califica una asesoría que existe y aceptó el guard
+        r = _s3().list_objects_v2(Bucket=bucket, Prefix=f"agente/{TENANT}/{corrida}/{hid}-", MaxKeys=5)
+        objs = [o for o in (r.get("Contents") or []) if o.get("Size", 0) <= MAX_DOC_BYTES]
+        doc = json.loads(_s3().get_object(Bucket=bucket, Key=max(objs, key=lambda o: o["LastModified"])["Key"])["Body"]
+                         .read(MAX_DOC_BYTES + 1)) if objs else None
+        if not (isinstance(doc, dict) and _documento_valido(doc, hid)):
+            raise ErrorCliente(404, "No hay una asesoría aceptada de esa corrida para este hallazgo")
+    motivos = sorted(set(motivos))
+    _escribir(event, """INSERT INTO retroalimentacion_asesoria (tenant_id, hallazgo_id, corrida_id, calificacion, motivos)
+                          VALUES (CAST(:t AS uuid), CAST(:h AS uuid), CAST(:c AS uuid), :cal,
+                                  CAST(:m AS text[]))""",
+              h=hid, c=corrida, cal=cal, m="{" + ",".join(motivos) + "}")
+    return {"ok": True, "hallazgo_id": hid, "corrida_id": corrida, "calificacion": cal, "motivos": motivos}
+
+
+def retroalimentacion_resumen(con, _p):
+    """Calidad de las asesorías según las personas: por calificación y por motivo (unidad: calificación)."""
+    por_cal = {r["calificacion"]: r["n"] for r in _q(con, "SELECT calificacion, count(*) AS n FROM retroalimentacion_asesoria GROUP BY 1")}
+    por_mot = {r["m"]: r["n"] for r in _q(con, "SELECT unnest(motivos) AS m, count(*) AS n FROM retroalimentacion_asesoria GROUP BY 1")}
+    return {"total": sum(por_cal.values()), "por_calificacion": {c: por_cal.get(c, 0) for c in CALIFICACIONES},
+            "por_motivo": {m: por_mot.get(m, 0) for m in MOTIVOS_RETRO},
+            "asesorias_calificadas": _q(con, "SELECT count(DISTINCT (hallazgo_id, corrida_id)) AS n FROM retroalimentacion_asesoria")[0]["n"]}
+
+
+RUTAS_CON_EVENTO = {"decision-opciones": decision_opciones}
+
+
 RUTAS = {"resumen": resumen, "tendencia": tendencia, "hallazgos": hallazgos, "recursos": recursos,
          "cobertura": cobertura, "por-criticidad": por_criticidad, "ambiguos": ambiguos,
          "asesoria": asesoria, "reporte-semanal": reporte_semanal, "bandeja": bandeja,
          "transiciones": transiciones, "inventario-opciones": inventario_opciones, "catalogo": catalogo,
-         "dependencias": dependencias, "historial": historial}
+         "dependencias": dependencias, "historial": historial, "retroalimentacion-resumen": retroalimentacion_resumen}
 
 
 # Lista oficial y orden comunes (reporte semanal). Los avisos de Slack los arma lti-notificador-rds
@@ -1010,12 +1181,18 @@ def handler(event, context):
         # Alta de activos (admin): escritura acotada con su propia conexión (u_panel_alta).
         if metodo == "POST" and ruta == "activos":
             return _resp(201, crear_activo(event))
+        if metodo == "POST" and ruta == "decisiones":
+            return _resp(201, crear_decision(event))
+        if metodo == "POST" and ruta == "retroalimentacion":
+            return _resp(201, crear_retroalimentacion(event))
 
         con = _con()
         if event.get("accion") == "snapshot":                      # lo llama Step Functions al final del flujo
             m = snapshot(con)
             print("snapshot", m)
             return {"snapshot": m}
+        if ruta in RUTAS_CON_EVENTO:
+            return _resp(200, RUTAS_CON_EVENTO[ruta](con, event.get("queryStringParameters") or {}, event))
         f = RUTAS.get(ruta)
         if not f:
             return _resp(404, {"error": "ruta desconocida"})

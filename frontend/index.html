@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- F-4: CSP estricta. Si cambias el script en linea, recalcula su sha256 (scripts/csp_hash.py). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-Ko9Yf9rhvL3MGm/f6QYtRsbuC2rjZtuTA7+u0Xl8MqE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://cognito-idp.us-east-2.amazonaws.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-h4N8dZzSF+DiYXgvvKAtXXK6t/g7wuoBRHsAOvLFSVE='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://cognito-idp.us-east-2.amazonaws.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lyft Threat Intelligence</title>
 <meta name="color-scheme" content="light dark">
@@ -328,6 +328,19 @@ a.cat-k:hover,a.cat-k:focus-visible{outline:2px solid var(--p2);outline-offset:-
 .ev-seg:focus-visible{outline:2px solid var(--fg);outline-offset:1px}
 .ev-sv{background:var(--warn)}.ev-sa{background:color-mix(in srgb,var(--fg) 32%,transparent)}.ev-na{background:var(--line2)}.ev-se{background:var(--soft2);box-shadow:inset 0 0 0 1px var(--line2)}
 .ev-ok{background:var(--ok)}
+#ase-hitl [hidden]{display:none!important}
+.dec-f fieldset{border:0;padding:0;margin:0 0 8px}
+.dec-f legend{font-size:12px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.dec-op{display:flex;gap:8px;align-items:center;font-size:13.5px;padding:3px 0}
+.ret-cal,.ret-mot{display:flex;flex-wrap:wrap;gap:2px 16px}
+.dec-campo{display:flex;flex-direction:column;gap:4px;font-size:12.5px;font-weight:600;margin:6px 0}
+.dec-campo textarea,.dec-campo input{border:1px solid var(--line2);border-radius:8px;padding:6px 8px;font:inherit;font-weight:400;background:var(--panel);color:var(--fg);max-width:100%}
+.dec-err{color:var(--bad);font-size:12.5px;margin:4px 0}
+.dec-conf{border:1px solid var(--warn);background:var(--warn-bg);border-radius:10px;padding:10px;margin:6px 0;font-size:13px}
+.dec-btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.dec-h{font-size:12px;margin:12px 0 4px;color:var(--muted)}
+.dec-hist{margin:0;padding-left:18px;font-size:13px}
+.dec-hist .cat-sub{display:block}
 .dep-cad{list-style:none;padding:0;margin:0 0 6px;display:flex;flex-direction:column;gap:4px}
 .dep-cad li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
 .dep-rol{min-width:150px;color:var(--muted);font-size:12px}
@@ -629,6 +642,12 @@ MOCK["dependencias"]={hallazgo_id:"t1",activo:{activo_codigo:"envoy-gateway",act
     {despliegue_id:"d2",activo_codigo:"app-movil",criticidad:4,salto:2,direccion:"dependiente",hallazgos_abiertos:0,peor_prioridad:null},
     {despliegue_id:"d3",activo_codigo:"redis-sessions",criticidad:4,salto:1,direccion:"depende_de",hallazgos_abiertos:1,peor_prioridad:2}],
   aristas:[],truncado:false,fuente:"Ejemplo · despliegue_dependencias, 2 saltos"};
+MOCK["decision-opciones"]={hallazgo_id:"t1",estado:"pendiente_aprobacion_dueno",cerrado:false,dueno:{id:"u1",nombre:"Ana García"},usuario:{id:"u1",nombre:"Ana García"},es_dueno:true,
+  transiciones:[{hacia:"confirmado",requiere_justificacion:false,requiere_vencimiento:false},{hacia:"falso_positivo",requiere_justificacion:true,requiere_vencimiento:true},{hacia:"riesgo_aceptado",requiere_justificacion:true,requiere_vencimiento:true}],
+  transiciones_existen:true,historial:[],mis_calificaciones:[],retroalimentacion_disponible:true,
+  motivos:["explicacion_clara","plan_accionable","escenario_correcto","escenario_incorrecto","aplicabilidad_incorrecta","plan_no_aplicable","datos_desactualizados","prioridad_mal_explicada","informacion_insuficiente"]};
+MOCK["retroalimentacion-resumen"]={total:6,asesorias_calificadas:5,por_calificacion:{util:3,parcial:2,incorrecta:1},
+  por_motivo:{explicacion_clara:3,plan_accionable:2,escenario_correcto:1,escenario_incorrecto:1,aplicabilidad_incorrecta:1,plan_no_aplicable:0,datos_desactualizados:2,prioridad_mal_explicada:0,informacion_insuficiente:1}};
 MOCK["historial"]=(function(){var f=function(d){return new Date(Date.now()-d*864e5).toISOString().slice(0,10)};return {dias_con_metricas:10,suficiente:false,
   cohortes:[{dia:f(0),detectados:3,abiertos:3,cerrados:0,con_cambio_prioridad:0,con_decision:0},{dia:f(2),detectados:4,abiertos:4,cerrados:0,con_cambio_prioridad:0,con_decision:0},{dia:f(5),detectados:3,abiertos:3,cerrados:0,con_cambio_prioridad:0,con_decision:0}],
   nota:"Una cohorte = hallazgos detectados el mismo día; cada hallazgo cuenta una vez."}})();
@@ -664,6 +683,8 @@ function api(path,o){
     var base=path.split("?")[0];
     if(o.method==="PUT"&&base==="configuracion"){ok({configuracion:o.body,aplicado:{nvd:"aplicado",epss:"aplicado",osv:"aplicado",cmdb:"aplicado"}});return}
     if(o.method==="POST"&&base==="activos"){ok({ok:true,id:"demo-"+Date.now(),codigo:(o.body||{}).codigo});return}
+    if(o.method==="POST"&&base==="decisiones"){var b=o.body||{};MOCK["decision-opciones"].historial.unshift({estado_anterior:MOCK["decision-opciones"].estado,estado_nuevo:b.estado_nuevo,decidido_en:new Date().toISOString(),justificacion:b.justificacion,vence_en:b.vence_en,decidido_por:"Ana García (ejemplo)"});MOCK["decision-opciones"].estado=b.estado_nuevo;MOCK["decision-opciones"].transiciones=[];ok({ok:true});return}
+    if(o.method==="POST"&&base==="retroalimentacion"){var r=o.body||{};MOCK["decision-opciones"].mis_calificaciones.push({corrida_id:r.corrida_id,calificacion:r.calificacion,motivos:r.motivos||[]});ok({ok:true});return}
     if(o.method==="POST"){ok({iniciada:new Date().toISOString(),fuente:(o.body||{}).fuente});return}
     var d=MOCK[base];if(!d){mal(new Error("sin datos"));return}
     if(base==="tendencia"){var m=/dias=(\d+)/.exec(path);var n=m?+m[1]:30;ok({dias:n,puntos:d.puntos.slice(-n)});return}
@@ -694,7 +715,7 @@ function abrirAsesoria(fila,boton){
   aseCerrar();aseCerrar.foco=boton||null;
   var f=document.createElement("div");f.id="ase-fondo";
   f.innerHTML='<aside id="ase" role="dialog" aria-modal="true" aria-labelledby="ase-t"><header><div><h2 id="ase-t">Asesoría del agente</h2><p class="mono">'+esc(fila.cve)+' · '+esc(fila.activo_codigo)+'</p></div><button class="iconbtn" id="ase-x" aria-label="Cerrar">'+IC.x+'</button></header>'+
-    '<div class="ase-aviso">'+IC.warn+'<span><b>Asesoría de IA, no vinculante.</b> No cambia la prioridad ni el estado del hallazgo. El dueño del activo decide.</span></div><div id="ase-c"><p class="empty">Cargando…</p></div><div id="ase-dep"></div></aside>';
+    '<div class="ase-aviso">'+IC.warn+'<span><b>Asesoría de IA, no vinculante.</b> No cambia la prioridad ni el estado del hallazgo. El dueño del activo decide.</span></div><div id="ase-c"><p class="empty">Cargando…</p></div><div id="ase-hitl"></div><div id="ase-dep"></div></aside>';
   document.body.appendChild(f);
   f.addEventListener("click",function(e){if(e.target===f)aseCerrar()});
   document.getElementById("ase-x").addEventListener("click",aseCerrar);document.addEventListener("keydown",aseTecla);
@@ -702,11 +723,89 @@ function abrirAsesoria(fila,boton){
   api("asesoria?hallazgo="+encodeURIComponent(fila.id||"")).then(function(a){
     var c=document.getElementById("ase-c");if(!c)return;
     c.innerHTML=a&&a.disponible?aseHtml(a,fila):'<p class="empty">'+esc(a&&a.motivo||"Sin asesoría disponible.")+'</p>';
+    hitlCargar(fila,a&&a.disponible?a:null);
   },function(e){var c=document.getElementById("ase-c");if(c)c.innerHTML='<p class="empty">'+esc(e.message)+'</p>'});
   api("dependencias?hallazgo="+encodeURIComponent(fila.id||"")).then(function(d){
     var c=document.getElementById("ase-dep");if(c)c.innerHTML=depHtml(d);
   },function(e){var c=document.getElementById("ase-dep");if(c)c.innerHTML=aseSec("Activo, responsables y dependencias",'<p class="empty">'+esc(e.message)+'</p>')});
 }
+/* HITL: decisión del DUEÑO sobre el estado del hallazgo y calificación de la asesoría. La base es la autoridad
+   (aplicar_decision(): solo el dueño, justificación, vencimiento); el panel solo ofrece lo que la API dice que esta
+   persona puede aplicar y pide confirmación explícita. La calificación usa motivos de lista cerrada: no hay texto
+   libre que pueda llegar al modelo. */
+var DEC_ACCION={confirmado:"Confirmar que aplica",falso_positivo:"Marcar como falso positivo",riesgo_aceptado:"Aceptar el riesgo",
+  en_remediacion:"Pasar a remediación",remediado:"Marcar como remediado",pendiente_aprobacion_dueno:"Volver a pendiente"};
+var RETRO_CAL={util:"Útil",parcial:"Parcialmente útil",incorrecta:"Incorrecta"};
+var RETRO_MOT={explicacion_clara:"Explicación clara",plan_accionable:"Plan accionable",escenario_correcto:"Escenario correcto",
+  escenario_incorrecto:"Escenario incorrecto",aplicabilidad_incorrecta:"Aplicabilidad mal evaluada",plan_no_aplicable:"Plan no aplicable",
+  datos_desactualizados:"Datos desactualizados",prioridad_mal_explicada:"Prioridad mal explicada",informacion_insuficiente:"Información insuficiente"};
+function fechaISO(d){return new Date(Date.now()+d*864e5).toISOString().slice(0,10)}
+function hitlCargar(fila,a){
+  var c=document.getElementById("ase-hitl");if(!c)return;
+  c.innerHTML='<p class="empty" style="padding:8px 0">Cargando decisión…</p>';
+  api("decision-opciones?hallazgo="+encodeURIComponent(fila.id||"")).then(function(o){
+    var x=document.getElementById("ase-hitl");if(x){x.innerHTML=decHtml(o)+retroHtml(o,a);hitlEnlazar(x,o,a,fila)}
+  },function(e){var x=document.getElementById("ase-hitl");if(x)x.innerHTML=aseSec("Decisión del dueño",'<p class="empty">'+esc(e.message)+'</p>')});
+}
+function decHtml(o){
+  var hist=(o.historial||[]).length?'<ol class="dec-hist">'+o.historial.map(function(h){return '<li><b>'+esc(ESTADO[h.estado_nuevo]||h.estado_nuevo)+'</b> <span class="cat-sub">'+esc(cuando(h.decidido_en))+' · '+esc(h.decidido_por||"—")+(h.vence_en?' · vence '+esc(repFecha(h.vence_en)):'')+'</span>'+(h.justificacion?'<span class="cat-sub">'+esc(h.justificacion)+'</span>':'')+'</li>'}).join("")+'</ol>':'<p class="ase-m">Sin decisiones registradas.</p>';
+  var cuerpo='<p>Estado actual: '+estPill(o.estado)+'</p>';
+  if(!o.usuario)cuerpo+='<p class="ase-m">Tu cuenta no está registrada como usuario del inventario, así que no puedes decidir.</p>';
+  else if(!o.es_dueno)cuerpo+='<p class="ase-m">Solo el dueño del activo'+(o.dueno&&o.dueno.nombre?' (<b>'+esc(o.dueno.nombre)+'</b>)':'')+' puede decidir sobre este hallazgo.</p>';
+  else if(!(o.transiciones||[]).length)cuerpo+='<p class="ase-m">En este estado no hay decisiones que te correspondan.</p>';
+  else cuerpo+='<form id="dec-f" class="dec-f" novalidate><fieldset><legend>Tu decisión</legend>'+o.transiciones.map(function(t){
+      return '<label class="dec-op"><input type="radio" name="dec" value="'+esc(t.hacia)+'" data-j="'+(t.requiere_justificacion?1:0)+'" data-v="'+(t.requiere_vencimiento?1:0)+'"> '+esc(DEC_ACCION[t.hacia]||t.hacia)+'</label>'}).join("")+'</fieldset>'+
+    '<label class="dec-campo" id="dec-jw" hidden>Justificación <span class="cat-sub" id="dec-jc">mínimo 20 caracteres</span><textarea id="dec-j" rows="3" maxlength="2000"></textarea></label>'+
+    '<label class="dec-campo" id="dec-vw" hidden>Vence el <span class="cat-sub">entre mañana y 365 días; después el hallazgo vuelve a revisión</span><input type="date" id="dec-v" min="'+fechaISO(1)+'" max="'+fechaISO(365)+'"></label>'+
+    '<p class="dec-err" id="dec-err" role="alert" hidden></p><div id="dec-conf" hidden></div>'+
+    '<button type="submit" class="btn sm" id="dec-rev" disabled>Revisar decisión</button></form>';
+  return aseSec("Decisión del dueño",cuerpo+'<p class="ase-m">Queda registrada a tu nombre en una bitácora que no se puede modificar. No cambia la prioridad del motor.</p><h4 class="dec-h">Historial</h4>'+hist);
+}
+function retroHtml(o,a){
+  if(!a||!a.corrida_id)return "";
+  if(o.retroalimentacion_disponible===false)return aseSec("¿Te sirvió esta asesoría?",'<p class="ase-m">La calificación aún no está habilitada en la base.</p>');
+  if(!o.usuario)return "";
+  var ya=(o.mis_calificaciones||[]).filter(function(m){return String(m.corrida_id)===String(a.corrida_id)})[0];
+  if(ya)return aseSec("¿Te sirvió esta asesoría?",'<p>Ya la calificaste: <b>'+esc(RETRO_CAL[ya.calificacion]||ya.calificacion)+'</b>'+((ya.motivos||[]).length?' · '+ya.motivos.map(function(m){return esc(RETRO_MOT[m]||m)}).join(", "):'')+'.</p>');
+  return aseSec("¿Te sirvió esta asesoría?",'<form id="ret-f" class="dec-f" novalidate><fieldset><legend>Calificación</legend><div class="ret-cal">'+
+    Object.keys(RETRO_CAL).map(function(k){return '<label class="dec-op"><input type="radio" name="cal" value="'+k+'"> '+RETRO_CAL[k]+'</label>'}).join("")+'</div></fieldset>'+
+    '<fieldset><legend>Motivos (opcional)</legend><div class="ret-mot">'+(o.motivos||[]).map(function(m){return '<label class="dec-op"><input type="checkbox" name="mot" value="'+esc(m)+'"> '+esc(RETRO_MOT[m]||m)+'</label>'}).join("")+'</div></fieldset>'+
+    '<p class="dec-err" id="ret-err" role="alert" hidden></p><button type="submit" class="btn sm" id="ret-env" disabled>Enviar calificación</button></form>'+
+    '<p class="ase-m">Sirve para medir la calidad del agente y armar sus casos de prueba. Solo motivos de una lista: nada de lo que escribas llega al modelo.</p>');
+}
+function hitlEnlazar(x,o,a,fila){
+  var f=x.querySelector("#dec-f");
+  if(f){
+    var jw=f.querySelector("#dec-jw"),vw=f.querySelector("#dec-vw"),j=f.querySelector("#dec-j"),v=f.querySelector("#dec-v"),
+        jc=f.querySelector("#dec-jc"),rev=f.querySelector("#dec-rev"),err=f.querySelector("#dec-err"),conf=f.querySelector("#dec-conf");
+    function sel(){return f.querySelector('input[name="dec"]:checked')}
+    function valido(){var r=sel();if(!r)return false;var nj=j.value.trim().length;
+      jc.textContent=r.dataset.j==="1"?(nj<20?"faltan "+(20-nj)+" caracteres":"listo"):"opcional";
+      return !(r.dataset.j==="1"&&nj<20)&&!(r.dataset.v==="1"&&!(v.value&&v.value>=v.min&&v.value<=v.max))}
+    function act(){var r=sel();jw.hidden=!r;vw.hidden=!r||r.dataset.v!=="1";conf.hidden=true;conf.innerHTML="";rev.hidden=false;rev.disabled=!valido();err.hidden=true}
+    f.addEventListener("change",act);j.addEventListener("input",act);v.addEventListener("input",act);
+    f.addEventListener("submit",function(e){e.preventDefault();if(!valido())return;var r=sel();
+      conf.innerHTML='<div class="dec-conf"><p>Vas a cambiar el estado de <b>'+esc(fila.cve||"")+'</b> en <b>'+esc(fila.activo_codigo||"")+'</b> de <b>'+esc(ESTADO[o.estado]||o.estado)+'</b> a <b>'+esc(ESTADO[r.value]||r.value)+'</b>'+(r.dataset.v==="1"?' hasta el <b>'+esc(repFecha(v.value))+'</b>':'')+'. Queda a tu nombre y no se puede deshacer.</p>'+
+        '<div class="dec-btns"><button type="button" class="btn sm pri" id="dec-ok">Confirmar decisión</button><button type="button" class="btn sm" id="dec-no">Volver</button></div></div>';
+      conf.hidden=false;rev.hidden=true;
+      conf.querySelector("#dec-no").addEventListener("click",act);
+      conf.querySelector("#dec-ok").addEventListener("click",function(){var b=this;b.disabled=true;b.textContent="Registrando…";
+        api("decisiones",{method:"POST",body:{hallazgo_id:fila.id,estado_nuevo:r.value,justificacion:j.value.trim()||null,vence_en:r.dataset.v==="1"?v.value:null}}).then(function(){
+          cache={};toast("Decisión registrada.");hitlCargar(fila,a)},
+          function(e2){err.textContent=e2.message;err.hidden=false;act()})});
+      conf.querySelector("#dec-ok").focus()});
+  }
+  var g=x.querySelector("#ret-f");
+  if(g){var env=g.querySelector("#ret-env"),er=g.querySelector("#ret-err");
+    g.addEventListener("change",function(){env.disabled=!g.querySelector('input[name="cal"]:checked')});
+    g.addEventListener("submit",function(e){e.preventDefault();var c=g.querySelector('input[name="cal"]:checked');if(!c)return;
+      env.disabled=true;env.textContent="Enviando…";
+      var mot=[].slice.call(g.querySelectorAll('input[name="mot"]:checked')).map(function(m){return m.value});
+      api("retroalimentacion",{method:"POST",body:{hallazgo_id:fila.id,corrida_id:a.corrida_id,calificacion:c.value,motivos:mot}}).then(function(){
+        toast("Gracias: calificación registrada.");hitlCargar(fila,a)},
+        function(e2){er.textContent=e2.message;er.hidden=false;env.disabled=false;env.textContent="Enviar calificación"})})}
+}
+
 /* I (responsables) + H (dependencias a 2 saltos). Relaciones verificadas del inventario; una dependencia técnica no es
    compromiso confirmado ni impacto demostrado, así que no se colorea ni se "propaga" nada. */
 function depHtml(d){
@@ -1221,6 +1320,7 @@ var WIDGETS={
   d_pxi:{t:"Probabilidad × impacto (valoraciones válidas)",src:"asesoría · propuesta P/I · aplicabilidad",spans:[4,6,12],span:6,need:["catalogo"]},
   k_acc:{t:"Acciones sugeridas por el agente",src:"asesoría aceptada por guard · plan y controles",spans:[4,6,12],span:6,need:["catalogo"]},
   g_act:{t:"Concentración por activo",src:"hallazgos ⨝ activos · por prioridad",spans:[6,8,12],span:12,need:["catalogo"]},
+  q_calidad:{t:"Calidad de las asesorías según las personas",src:"retroalimentacion_asesoria · calificaciones",spans:[4,6,12],span:6,need:["retroalimentacion-resumen"]},
   r_hist:{t:"Evolución por cohorte de detección",src:"hallazgos · evaluaciones · decisiones · metricas_diarias",spans:[6,8,12],span:6,need:["historial"]},
   s_salud:{t:"Salud e integridad del flujo",src:"Step Functions · salida de cada ejecución",spans:[6,8,12],span:12,need:["sistema/salud"]},
   feeds:{t:"Estado de las fuentes",src:"configuración · flujo",spans:[4,6,12],span:4,need:["sistema/configuracion","sistema/ejecuciones"]},
@@ -1418,6 +1518,15 @@ var R={
       '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">Hallazgos únicos por activo ('+it.length+' en '+filas.length+' activos'+(filas.length>12?'; se muestran los 12 con más urgencia, el resto en la cola':'')+'). Cada hallazgo pertenece a un solo despliegue, así que no hay doble conteo. Más hallazgos no equivale a más impacto de negocio.</p>';
     var sm=b.querySelector("#g-modo");if(sm)sm.addEventListener("change",function(){b._modo=sm.value;R.g_act(b)});
     b.querySelectorAll("[data-go]").forEach(function(x){function ir(){location.hash=x.dataset.go}x.addEventListener("click",ir);x.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();ir()}})});
+  },
+  q_calidad:function(b){
+    var d=dato("retroalimentacion-resumen");if(!d)return falla(b,"retroalimentacion-resumen");
+    if(!d.total)return vacio(b,"Todavía nadie ha calificado una asesoría. Se hace desde la ficha de cada hallazgo («¿Te sirvió esta asesoría?»).");
+    var pc=d.por_calificacion||{},col={util:"var(--ok)",parcial:"var(--warn)",incorrecta:"var(--bad)"};
+    var mot=Object.keys(d.por_motivo||{}).filter(function(k){return d.por_motivo[k]}).sort(function(a,b){return d.por_motivo[b]-d.por_motivo[a]}),mx=Math.max(1,Math.max.apply(0,mot.map(function(k){return d.por_motivo[k]}).concat([0])));
+    b.innerHTML='<div class="tran-ks">'+Object.keys(RETRO_CAL).map(function(k){return '<div class="cat-k"><span class="n" style="color:'+col[k]+'">'+(pc[k]||0)+'</span><span class="l">'+RETRO_CAL[k]+'</span></div>'}).join("")+'</div>'+
+      (mot.length?'<h4 class="dec-h">Motivos más citados</h4>'+mot.map(function(k){var n=d.por_motivo[k];return '<div class="hbar"><span>'+esc(RETRO_MOT[k]||k)+'</span><div class="track"><div style="flex:'+n+';background:var(--p2)"></div><div style="flex:'+(mx-n)+'"></div></div><span class="v">'+n+'</span></div>'}).join(""):'')+
+      '<p style="font-size:12px;color:var(--muted);margin:8px 0 0">'+d.total+' calificaciones de '+d.asesorias_calificadas+' asesorías (unidad: calificación de una persona). Mide la utilidad percibida, no la exactitud del motor; no cambia prioridades ni se envía al modelo.</p>';
   },
   r_hist:function(b){
     var d=dato("historial");if(!d)return falla(b,"historial");

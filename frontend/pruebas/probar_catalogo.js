@@ -123,7 +123,7 @@ const tarjeta = (d, etq) => { const k = [...d.querySelectorAll(".cat-k")].find(x
   comprobar(dep && (dep.textContent.match(/Sin definir/g) || []).length === 3, "I: dueño del riesgo, implementador y revisor quedan «Sin definir»");
   comprobar(dep && /Dependen de este activo/.test(dep.textContent) && /auth-oidc/.test(dep.textContent) && /redis-sessions/.test(dep.textContent), "H: dependencias en ambas direcciones");
   comprobar(dep && dep.querySelectorAll(".dep-2").length === 1 && /no prueba que el hallazgo lo afecte/.test(dep.textContent), "H: distingue 2 saltos y aclara que no es impacto demostrado");
-  comprobar(d.getElementById("ase").querySelectorAll("button").length === 1, "la ficha sigue sin acciones: el único botón es Cerrar");
+  comprobar([...d.getElementById("ase").querySelectorAll("button")].filter(b => !b.closest("#ase-hitl")).length === 1, "fuera de decisión/calificación, el único botón es Cerrar");
   ({ w, d, errores } = cargar(base, "#panel")); await espera(1500);
   const R = d.querySelector('[data-id="r_hist"]');
   comprobar(!!R && /Historia insuficiente/.test(R.textContent) && R.querySelectorAll("tbody tr").length === 3, "R: cohortes con aviso de historia insuficiente");
@@ -132,6 +132,42 @@ const tarjeta = (d, etq) => { const k = [...d.querySelectorAll(".cat-k")].find(x
   ({ w, d, errores } = cargar(hostilDep, "#hallazgos")); await espera(700);
   d.querySelector("#cat-cuerpo tbody tr").click(); await espera(700);
   comprobar(!d.querySelector("#ase img") && !w.__xss && /&lt;img|<img/.test(d.getElementById("ase-dep").textContent), "H: nombres hostiles se muestran escapados");
+
+  console.log("== 7. HITL: decisión del dueño y calificación de la asesoría");
+  const abrirFicha = async (html, hash = "#hallazgos") => {
+    const r = cargar(html, hash); await espera(700);
+    r.d.querySelector("#cat-cuerpo tbody tr").click(); await espera(900); return r;
+  };
+  ({ w, d, errores } = await abrirFicha(base));
+  const f = d.getElementById("dec-f");
+  comprobar(!!f && f.querySelectorAll('input[name="dec"]').length === 3, "el dueño ve solo las 3 decisiones que la base le permite");
+  const rev = d.getElementById("dec-rev");
+  comprobar(rev.disabled, "sin elegir, no se puede revisar");
+  f.querySelector('input[value="riesgo_aceptado"]').click(); f.dispatchEvent(new w.Event("change")); await espera(30);
+  comprobar(!d.getElementById("dec-jw").hidden && !d.getElementById("dec-vw").hidden && rev.disabled, "aceptar el riesgo pide justificación y vencimiento");
+  d.getElementById("dec-j").value = "corta"; d.getElementById("dec-j").dispatchEvent(new w.Event("input"));
+  d.getElementById("dec-v").value = d.getElementById("dec-v").min; d.getElementById("dec-v").dispatchEvent(new w.Event("input")); await espera(30);
+  comprobar(rev.disabled && /faltan 15/.test(d.getElementById("dec-jc").textContent), "justificación de menos de 20 caracteres no basta");
+  d.getElementById("dec-j").value = "Compensado por WAF; parche en la ventana del 15-dic."; d.getElementById("dec-j").dispatchEvent(new w.Event("input")); await espera(30);
+  comprobar(!rev.disabled, "con justificación y vencimiento se puede revisar");
+  f.dispatchEvent(new w.Event("submit", { cancelable: true })); await espera(30);
+  comprobar(/no se puede deshacer/.test(d.getElementById("dec-conf").textContent) && !!d.getElementById("dec-ok"), "pide confirmación explícita antes de registrar");
+  d.getElementById("dec-ok").click(); await espera(900);
+  const hitl = d.getElementById("ase-hitl").textContent;
+  comprobar(/Riesgo aceptado/.test(hitl) && /Compensado por WAF/.test(hitl) && !d.getElementById("dec-f"), "tras confirmar: queda en el historial y ya no hay decisiones pendientes");
+  const g = d.getElementById("ret-f");
+  comprobar(!!g && !g.querySelector("textarea, input[type=text], input:not([type])"), "la calificación no tiene campos de texto libre");
+  g.querySelector('input[value="parcial"]').click(); g.dispatchEvent(new w.Event("change"));
+  g.querySelector('input[value="plan_accionable"]').click(); g.dispatchEvent(new w.Event("submit", { cancelable: true })); await espera(900);
+  comprobar(/Ya la calificaste: Parcialmente útil · Plan accionable/.test(d.getElementById("ase-hitl").textContent), "la calificación queda registrada y no se repite");
+  comprobar(errores.length === 0, "sin errores de JavaScript" + (errores.length ? ": " + errores.join(" | ") : ""));
+  const noDueno = base.replace('usuario:{id:"u1",nombre:"Ana García"},es_dueno:true,', 'usuario:{id:"u2",nombre:"Carlos"},es_dueno:false,')
+    .replace(/transiciones:\[\{hacia:"confirmado"[^\]]*\]/, "transiciones:[]");
+  ({ w, d, errores } = await abrirFicha(noDueno));
+  comprobar(!d.getElementById("dec-f") && /Solo el dueño del activo \(Ana García\)/.test(d.getElementById("ase-hitl").textContent), "quien no es dueño no ve controles de decisión");
+  const hostilHist = base.replace('historial:[],mis_calificaciones', 'historial:[{estado_anterior:"pendiente_aprobacion_dueno",estado_nuevo:"confirmado",decidido_en:"2026-11-28T10:00:00Z",justificacion:"<img src=x onerror=window.__xss=3>",vence_en:null,decidido_por:"<b>x</b>"}],mis_calificaciones');
+  ({ w, d, errores } = await abrirFicha(hostilHist));
+  comprobar(!d.querySelector("#ase-hitl img, #ase-hitl b b") && !w.__xss, "el historial escapa justificación y nombres");
 
   console.log(`\n${ok} OK, ${fallas} FALLA`);
   process.exit(fallas ? 1 : 0);

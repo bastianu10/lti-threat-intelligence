@@ -73,6 +73,8 @@ Cómo correr las pruebas: `python3 -m unittest backend/api_panel/test_*.py`,
 | Versión del motor | El contrato dice v1.3.3 y el núcleo `v1.3.0-aws-rds-unified` | Equipo del motor |
 | `Iti-Martin` | Feed por HTTP sin TLS hacia el bucket raw; decidir HTTPS o retiro | Dueño de la función |
 | Inventario | `activos_v3.csv` empaquetado en `-v2` difiere de `datos/activos.csv` | Equipo de datos |
-| Flujo de aprobación del dueño | Rol propio, autenticación, auditoría e idempotencia antes de cualquier escritura | Diseño HITL |
+| Decisión del dueño sobre el estado (HITL) | Implementado el 29-nov: `u_panel_decision`, `POST /api/decisiones`, la base valida dueño/justificación/vencimiento. Falta aplicar migración + despliegue y autorizar el usuario en `seguridad.rol_tenant` | Operación |
+| Aprobación de la valoración P×I (Etapa B del motor) | No implementado: requiere tabla de valoraciones y que el motor active `DB_TRUST_OWNER_DECISIONS` | Equipo del motor |
+| Calificación de asesorías | Implementado el 29-nov: `retroalimentacion_asesoria` (lista cerrada, sin texto libre) y widget de calidad | Operación |
 | Simulador (L) y umbrales P×I (D) | Componente determinista autorizado y umbrales aprobados | Equipo del motor |
 | Roles de responsabilidad (I) | Dueño del riesgo, implementador y revisor no existen como datos | Gobierno |
