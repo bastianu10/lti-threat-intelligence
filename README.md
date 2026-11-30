@@ -1,4 +1,4 @@
-# Lyft Threat Intelligence (Equipo 4)
+# Lyft Threat Intelligence (Asphalia)
 
 Prototipo en AWS (us-east-2): descarga NVD+KEV, EPSS y GitHub Advisories, las normaliza, las carga en RDS PostgreSQL,
 cruza contra el inventario, mantiene un CMDB (Neo4j + Cartography) y muestra todo en un panel web con alertas a Slack.
