@@ -37,7 +37,7 @@ bash scripts/desplegar.sh     # si cambió la plantilla o el zip (sube el zip m�
 bash scripts/subir_panel.sh   # si cambió frontend/index.html
 bash scripts/desplegar_produccion.sh <funcion>   # si cambió algo en produccion/<funcion>/ (prueba antes con --ensayo)
 ```
-Si cambias `frontend/index.html`, actualiza el hash de la CSP (`python3 scripts/csp_hash.py frontend/index.html` lo comprueba).
+El panel no tiene código ni estilos en línea (`index.html`, `app.js`, `estilos.css` y `fuentes/`); la CSP de la `<meta>` y la cabecera de CloudFront deben coincidir (`python3 scripts/csp_hash.py frontend/index.html` lo comprueba).
 
 ## Reglas del equipo
 - Nunca subas contraseñas, claves ni la URL del webhook de Slack. Van en `.env.local` y en Secrets Manager.

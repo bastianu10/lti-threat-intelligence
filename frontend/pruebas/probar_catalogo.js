@@ -3,7 +3,9 @@
 // 10 asesorías condicionadas y 0 aprobaciones; los filtros devuelven los hallazgos exactos; NULL no es P4;
 // el texto de terceros no se ejecuta.  Uso: node frontend/pruebas/probar_catalogo.js frontend/index.html
 const fs = require("fs"), { JSDOM, VirtualConsole } = require("jsdom");
-const base = fs.readFileSync(process.argv[2], "utf8");
+// El panel carga app.js aparte (CSP sin scripts en linea); aqui se inserta en linea para poder sustituir datos.
+const path = require("path"), html0 = fs.readFileSync(process.argv[2], "utf8");
+const base = html0.replace('<script src="app.js"></script>', () => "<script>" + fs.readFileSync(path.join(path.dirname(process.argv[2]), "app.js"), "utf8") + "</script>");
 const espera = ms => new Promise(r => setTimeout(r, ms));
 let ok = 0, fallas = 0;
 const comprobar = (c, t) => { c ? ok++ : fallas++; console.log((c ? "  OK    " : "  FALLA ") + t); };
