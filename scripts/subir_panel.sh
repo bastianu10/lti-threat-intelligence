@@ -14,6 +14,10 @@ window.LTI_CONFIG = { region: "$REGION", userPoolId: "$POOL", clientId: "$CLIENT
 CFG
 aws s3 cp "$TMP/index.html" "s3://$BUCKET/index.html" --content-type "text/html; charset=utf-8" --profile "$PERFIL" --region "$REGION"
 aws s3 cp "$TMP/config.js"  "s3://$BUCKET/config.js"  --content-type "application/javascript; charset=utf-8" --profile "$PERFIL" --region "$REGION"
+# La CSP no permite codigo ni estilos en linea: el script, los estilos y las fuentes van como archivos aparte.
+aws s3 cp frontend/app.js      "s3://$BUCKET/app.js"      --content-type "application/javascript; charset=utf-8" --profile "$PERFIL" --region "$REGION"
+aws s3 cp frontend/estilos.css "s3://$BUCKET/estilos.css" --content-type "text/css; charset=utf-8" --profile "$PERFIL" --region "$REGION"
+aws s3 cp frontend/fuentes/ "s3://$BUCKET/fuentes/" --recursive --exclude "*" --include "*.woff2" --content-type "font/woff2" --profile "$PERFIL" --region "$REGION"
 aws cloudfront create-invalidation --distribution-id "$DIST" --paths "/*" --profile "$PERFIL" --query "Invalidation.Status" --output text
 rm -rf "$TMP"
 echo "Listo: $URL"

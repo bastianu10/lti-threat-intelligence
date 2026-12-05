@@ -45,6 +45,19 @@ Parameters:
     Default: "false"
     AllowedValues: ["true", "false"]
     Description: true envia los casos al agente (demostracion); false aplica la politica de enrutamiento (P1/P2, KEV, ambiguos).
+  DominioPanel:
+    Type: String
+    Default: ""
+    Description: >-
+      Opcional. Dominio propio del panel (p. ej. panel.ejemplo.com). Con el certificado *.cloudfront.net, CloudFront fija
+      la politica TLSv1 (acepta TLS 1.0/1.1 y 3DES) y no se puede cambiar; con dominio propio y certificado ACM se usa
+      TLSv1.2_2021. Vacio = se conserva la direccion de CloudFront.
+  CertificadoPanelArn:
+    Type: String
+    Default: ""
+    Description: Opcional. ARN del certificado ACM del dominio, emitido en us-east-1 (requisito de CloudFront).
+Conditions:
+  ConDominioPanel: !And [!Not [!Equals [!Ref DominioPanel, ""]], !Not [!Equals [!Ref CertificadoPanelArn, ""]]]
 Resources:
   # --- Red privada minima para RDS (sin NAT Gateway: nada en esta VPC necesita salir a internet) ---
   VpcRDS:
@@ -1219,6 +1232,47 @@ Resources:
         SigningBehavior: always
         SigningProtocol: sigv4
 
+  # Cabeceras de seguridad en todas las respuestas (pagina y /api/*). Cierra los hallazgos de ZAP y Nessus del 4-dic:
+  # CSP como cabecera (frame-ancestors solo se respeta en cabecera), HSTS, sin cabecera Server.
+  # La CSP debe coincidir con la <meta> de frontend/index.html (mas frame-ancestors): lo comprueba scripts/csp_hash.py.
+  CabecerasPanel:
+    Type: AWS::CloudFront::ResponseHeadersPolicy
+    Properties:
+      ResponseHeadersPolicyConfig:
+        Name: !Sub "${NombreProyecto}-cabeceras-panel"
+        Comment: CSP, HSTS, nosniff, DENY, referrer, permisos; quita Server
+        SecurityHeadersConfig:
+          ContentSecurityPolicy:
+            ContentSecurityPolicy: "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https://cognito-idp.us-east-2.amazonaws.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; frame-ancestors 'none'; upgrade-insecure-requests"
+            Override: true
+          StrictTransportSecurity:
+            AccessControlMaxAgeSec: 63072000
+            IncludeSubdomains: true
+            Preload: false
+            Override: true
+          ContentTypeOptions:
+            Override: true
+          FrameOptions:
+            FrameOption: DENY
+            Override: true
+          ReferrerPolicy:
+            ReferrerPolicy: strict-origin-when-cross-origin
+            Override: true
+        CustomHeadersConfig:
+          Items:
+            - Header: Permissions-Policy
+              Value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+              Override: true
+            - Header: Cross-Origin-Opener-Policy
+              Value: same-origin
+              Override: true
+            - Header: Cross-Origin-Resource-Policy
+              Value: same-origin
+              Override: true
+        RemoveHeadersConfig:
+          Items:
+            - Header: Server
+
   DistribucionPanel:
     Type: AWS::CloudFront::Distribution
     Properties:
@@ -1228,6 +1282,13 @@ Resources:
         DefaultRootObject: index.html
         PriceClass: PriceClass_100
         HttpVersion: http2
+        Aliases: !If [ConDominioPanel, [!Ref DominioPanel], !Ref "AWS::NoValue"]
+        ViewerCertificate: !If
+          - ConDominioPanel
+          - AcmCertificateArn: !Ref CertificadoPanelArn
+            SslSupportMethod: sni-only
+            MinimumProtocolVersion: TLSv1.2_2021
+          - CloudFrontDefaultCertificate: true
         Origins:
           - Id: front
             DomainName: !GetAtt BucketFront.RegionalDomainName
@@ -1247,7 +1308,7 @@ Resources:
           AllowedMethods: [GET, HEAD]
           Compress: true
           CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
-          ResponseHeadersPolicyId: 67f7725c-6f97-4210-82d7-5512b31e9d03
+          ResponseHeadersPolicyId: !Ref CabecerasPanel
         CacheBehaviors:
           - PathPattern: /api/*
             TargetOriginId: api
@@ -1255,6 +1316,7 @@ Resources:
             AllowedMethods: [GET, HEAD, OPTIONS, PUT, PATCH, POST, DELETE]
             CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
             OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
+            ResponseHeadersPolicyId: !Ref CabecerasPanel
 
   PoliticaBucketFront:
     Type: AWS::S3::BucketPolicy
@@ -1837,7 +1899,7 @@ Outputs:
   RDSPuerto:
     Value: !GetAtt BaseDatosRDS.Endpoint.Port
   PanelUrl:
-    Value: !Sub "https://${DistribucionPanel.DomainName}"
+    Value: !If [ConDominioPanel, !Sub "https://${DominioPanel}", !Sub "https://${DistribucionPanel.DomainName}"]
   PanelBucket:
     Value: !Ref BucketFront
   PanelDistribucionId:
