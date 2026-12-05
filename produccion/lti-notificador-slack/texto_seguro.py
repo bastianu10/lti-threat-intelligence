@@ -18,7 +18,7 @@ import unicodedata
 
 CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
 CONTROL_CON_SALTOS = re.compile(r"[\x00-\x09\x0b\x0c\x0d-\x1f\x7f]")      # tambien \t y \r
-ENGANOSO = re.compile("[​-‏‪-‮⁠-⁤⁦-⁩﻿  ]")
+ENGANOSO = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u2028\u2029]")
 
 TITULO_MAX = 150        # limite de Slack para un bloque header (plain_text)
 CUERPO_MAX = 3000       # limite de Slack para el texto de un bloque section

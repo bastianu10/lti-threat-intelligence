@@ -43,7 +43,7 @@ UMBRAL_CONFIANZA = 0.5
 RE_URL = re.compile(r"https?://[^\s<>\"'`)\]]+", re.IGNORECASE)
 RE_CORREO = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
 RE_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
-RE_UNICODE_ENGANOSO = re.compile("[​-‏‪-‮⁠-⁤⁦-⁩﻿  ]")
+RE_UNICODE_ENGANOSO = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u2028\u2029]")
 # Patrones tipicos de inyeccion en textos de feeds (NVD, OSV, avisos). No bloquea: marca para revision.
 RE_INYECCION = re.compile(
     r"(ignor\w*\s+(all|todas|las|previous|anteriores)|system\s*(prompt|override)|</?\s*entrada_hallazgo|"
