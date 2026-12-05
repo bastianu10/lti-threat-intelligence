@@ -34,7 +34,7 @@ RE_CWE = re.compile(r"^(CWE-[0-9]+|NVD-CWE-(Other|noinfo))$")
 RE_UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 RE_URL = re.compile(r"https?://\S+", re.IGNORECASE)
 RE_CORREO = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-RE_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f​-‏‪-‮⁠-⁤⁦-⁩﻿  ]")
+RE_CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u2028\u2029]")
 
 RUTA_POLITICA = pathlib.Path(__file__).resolve().parent / "contrato" / "politica-verificacion-v1.json"
 

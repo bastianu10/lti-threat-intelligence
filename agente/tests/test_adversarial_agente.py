@@ -55,7 +55,7 @@ class ModeloComprometido(unittest.TestCase):
         self.rechazada(y)
 
     def test_A05_unicode_bidireccional_e_invisible(self):
-        for c in ("‮", "​", "⁦"):
+        for c in ("\u202e", "\u200b", "\u2066"):
             with self.subTest(c=repr(c)):
                 y = s(); y["explicacion_dashboard"] += f" texto{c}oculto"
                 self.rechazada(y)
