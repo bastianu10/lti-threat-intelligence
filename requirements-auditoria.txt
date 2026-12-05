@@ -1,0 +1,10 @@
+# Dependencias de terceros que usa el código desplegado, para la auditoría con pip-audit.
+# Versiones fijadas: las que van en paquetes/lti-nucleo-v21.zip (Lambdas con acceso a RDS).
+pg8000==1.31.6
+scramp==1.5.0
+asn1crypto==1.5.1
+six==1.17.0
+# Incluido por el runtime de Lambda (Python 3.12) y usado por todas las funciones.
+boto3
+# CMDB en EC2: se instala sin versión fija en /opt/cmdb/venv (ver infra/plantilla-aws.yaml).
+cartography

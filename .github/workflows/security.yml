@@ -9,28 +9,65 @@ permissions:
   contents: read
 
 jobs:
+  # Secretos en todo el historial con Gitleaks. Falla solo si encuentra un secreto real
+  # (las excepciones documentadas están en .gitleaks.toml).
   secrets:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - name: Gitleaks
-        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --redact -v
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --config /repo/.gitleaks.toml --redact -v
 
+  # Dependencias de Python con vulnerabilidades conocidas (el proyecto no usa npm).
   dependencies:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v5
         with:
-          node-version: 22
-      - name: npm audit
-        run: npm audit --audit-level=moderate
+          python-version: "3.12"
+      - name: pip-audit
+        run: |
+          pip install pip-audit
+          pip-audit -r requirements-auditoria.txt --desc
 
+  # Análisis estático con CodeQL (Python y JavaScript del panel). Los hallazgos aparecen
+  # en la pestaña Security > Code scanning.
+  codeql:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [python, javascript-typescript]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: none
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:${{ matrix.language }}"
+
+  # Análisis estático con Semgrep. El reporte SARIF se sube a Security > Code scanning.
   code:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Semgrep
-        run: docker run --rm -v "$PWD:/src" semgrep/semgrep semgrep scan --config auto --error
+        run: docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep semgrep scan --config auto --sarif --output semgrep.sarif
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always()
+        with:
+          sarif_file: semgrep.sarif
+          category: semgrep
