@@ -1,0 +1,10 @@
+# Configuración de Gitleaks para el escaneo de secretos (job "secrets").
+# Usa las reglas por defecto y solo excluye los identificadores de casos sintéticos de las pruebas
+# (AUTH = "<uuid>"), que son el case_id de un hallazgo de ejemplo y no una credencial.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "UUID de casos sintéticos en pruebas y generadores de casos de aceptación"
+regexTarget = "match"
+regexes = ['''AUTH = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"''']
