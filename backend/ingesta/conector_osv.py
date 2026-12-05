@@ -7,7 +7,9 @@ def sig_pagina(encabezado):
         return None
     for parte in encabezado.split(","):
         if 'rel="next"' in parte:
-            return parte[parte.find("<") + 1 : parte.find(">")]
+            sig = parte[parte.find("<") + 1 : parte.find(">")]
+            # Solo se sigue la paginación si apunta a la misma API por HTTPS.
+            return sig if sig.startswith(BASE + "?") else None
     return None
 def handler(event, context):
     ahora = datetime.datetime.now(datetime.timezone.utc)

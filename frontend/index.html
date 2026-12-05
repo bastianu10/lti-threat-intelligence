@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <!-- F-4: CSP estricta. Si cambias el script en linea, recalcula su sha256 (scripts/csp_hash.py). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-ej0c7rEtBMm6gjU+M8Tc+np87d88WiGZirSoTCuD5Tw='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://cognito-idp.us-east-2.amazonaws.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-MWCWYjPWqG9l06pylWUJejHXfNyo52TAQ/XNUD0UJ4I='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://cognito-idp.us-east-2.amazonaws.com; img-src 'self' data:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lyft Threat Intelligence</title>
 <meta name="color-scheme" content="light dark">
@@ -482,6 +482,10 @@ var KEY="lti-dash-v1",AUTH_KEY="lti-auth-v1";
 function lsGet(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 function lsDel(k){try{localStorage.removeItem(k)}catch(e){}}
+/* La sesion vive solo en esta pestana (sessionStorage) y nunca guarda el refresh token. */
+function ssGet(k){try{return JSON.parse(sessionStorage.getItem(k))}catch(e){return null}}
+function ssSet(k,v){try{sessionStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function ssDel(k){try{sessionStorage.removeItem(k)}catch(e){}}
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 var MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
@@ -676,7 +680,8 @@ MOCK["sistema/salud"]=(function(){var ahora=Date.now();return {nota:"SUCCEEDED s
       avisos:{mensajes:res?1:0,enviadas:res?1:null,fallidas:res?0:null}}})}})();
 
 /* ---------- sesion (Cognito) ---------- */
-var AUTH=DEMO?{id:"demo",grupos:["admin"],correo:"demo@lyft.example",exp:9e12}:lsGet(AUTH_KEY);
+lsDel(AUTH_KEY);
+var AUTH=DEMO?{id:"demo",grupos:["admin"],correo:"demo@lyft.example",exp:9e12}:ssGet(AUTH_KEY);
 function jwt(t){try{return JSON.parse(decodeURIComponent(escape(atob(t.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")))))}catch(e){return {}}}
 function cognito(accion,cuerpo){
   return fetch("https://cognito-idp."+CFG.region+".amazonaws.com/",{method:"POST",
@@ -686,9 +691,9 @@ function cognito(accion,cuerpo){
 function guardarSesion(res,refresh){
   var p=jwt(res.IdToken);
   AUTH={id:res.IdToken,refresh:res.RefreshToken||refresh,exp:(p.exp||0)*1000,grupos:p["cognito:groups"]||[],correo:p.email||p["cognito:username"]||""};
-  lsSet(AUTH_KEY,AUTH);
+  ssSet(AUTH_KEY,{id:AUTH.id,exp:AUTH.exp,grupos:AUTH.grupos,correo:AUTH.correo});
 }
-function cerrarSesion(){AUTH=null;lsDel(AUTH_KEY);cache={};location.hash="";route()}
+function cerrarSesion(){AUTH=null;ssDel(AUTH_KEY);lsDel(AUTH_KEY);cache={};location.hash="";route()}
 function refrescar(){
   if(!AUTH||!AUTH.refresh)return Promise.reject(new Error("sin sesion"));
   return cognito("InitiateAuth",{AuthFlow:"REFRESH_TOKEN_AUTH",ClientId:CFG.clientId,AuthParameters:{REFRESH_TOKEN:AUTH.refresh}})
@@ -1306,7 +1311,7 @@ function viewTratamiento(){
       camp.length?'<div class="cat-ks">'+camp.map(function(c){return '<a class="cat-k" href="'+ir({comp:c.k})+'"><span class="l mono">'+esc(c.k)+'</span><span class="n">'+c.xs.length+'</span><span class="d">hallazgos · '+c.cves.length+' CVE · '+c.act.length+' activo'+(c.act.length===1?'':'s')+(c.kev?' · KEV':'')+'</span><span class="d">'+(c.p<9?prioTxt(c.p)+' más urgente (oficial)':'sin prioridad')+'</span></a>'}).join("")+'</div>':
         '<p class="empty">Ningún componente (producto + versión) concentra más de un hallazgo abierto.</p>',
       '');
-    main.innerHTML=tit+catCtx(d.meta)+h.replace("componentes · producto y versión exactos</span></div></div><div class=\"wbody\">","componentes · producto y versión exactos</span></div></div><div class=\"wbody\">")+
+    main.innerHTML=tit+catCtx(d.meta)+h+
       '<p style="font-size:12px;color:var(--muted)">Las agrupaciones solo juntan hallazgos con el mismo producto y versión exactos: son oportunidades de coordinación, no autorizaciones para ejecutar. Una misma CVE no implica una sola solución.</p>';
     main.querySelectorAll("[data-go]").forEach(function(x){function g(){location.hash=x.dataset.go}x.addEventListener("click",g);x.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();g()}})});
   },function(e){main.innerHTML=tit+'<p class="empty">'+esc(e.message)+'<br><button class="btn sm" style="margin-top:10px" id="rtr">Reintentar</button></p>';var x=document.getElementById("rtr");if(x)x.addEventListener("click",viewTratamiento)});
@@ -1431,7 +1436,9 @@ function cargar(){
 
 /* ---------- tooltip y avisos ---------- */
 var tip=$("#tip");
-function showTip(html,x,y){tip.innerHTML=html;tip.classList.add("on");var w=tip.offsetWidth,h=tip.offsetHeight;
+/* El tooltip se arma con nodos de texto: solo el titulo inicial <b>..</b> y los saltos <br> se respetan; nada se interpreta como HTML. */
+function pintarTip(raw){tip.textContent="";var m=/^<b>([\s\S]*?)<\/b>([\s\S]*)$/.exec(String(raw||""));if(!m){tip.textContent=raw||"";return}var b=document.createElement("b");b.textContent=m[1];tip.appendChild(b);m[2].split("<br>").forEach(function(l,i){if(i)tip.appendChild(document.createElement("br"));tip.appendChild(document.createTextNode(l))})}
+function showTip(raw,x,y){pintarTip(raw);tip.classList.add("on");var w=tip.offsetWidth,h=tip.offsetHeight;
   var nx=Math.min(Math.max(8,x+14),innerWidth-w-8),ny=y-h-12<8?y+16:y-h-12;tip.style.left=nx+"px";tip.style.top=ny+"px"}
 function hideTip(){tip.classList.remove("on")}
 document.addEventListener("pointerover",function(e){var t=e.target.closest&&e.target.closest("[data-tip]");if(t)showTip(t.getAttribute("data-tip"),e.clientX,e.clientY)});
