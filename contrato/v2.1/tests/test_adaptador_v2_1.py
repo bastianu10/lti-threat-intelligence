@@ -222,9 +222,9 @@ class TestEnrutamientoEHigiene(unittest.TestCase):
 
     def test_descripcion_saneada(self):
         e = ev(AUTH)
-        e["contexto_agente"]["descripcion"] += " ver https://evil.example/x o a@b.com ‮"
+        e["contexto_agente"]["descripcion"] += " ver https://evil.example/x o a@b.com \u202e"
         d = construir(e)["vulnerabilidad"]["descripcion_no_confiable"]
-        for x in ("evil.example", "a@b.com", "‮"):
+        for x in ("evil.example", "a@b.com", "\u202e"):
             self.assertNotIn(x, d)
 
     def test_maximo_3_precedentes(self):

@@ -194,7 +194,7 @@ class TestFundamentacion(unittest.TestCase):
 
     def test_unicode_invisible(self):
         y = s()
-        y["escenario_riesgo"]["amenaza"] = "Actor‮externo"
+        y["escenario_riesgo"]["amenaza"] = "Actor\u202eexterno"
         self.assertEqual(aplicar(e(), y, tenant_autorizado=TENANT)["estado"], "rechazada")
 
     def test_ruta_campo_inexistente(self):
